@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Auction — Team Leader</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap');
+
+:root {
+  --bg: #08090d;
+  --surface: #0f1117;
+  --surface2: #161923;
+  --surface3: #1d2330;
+  --border: #252d3d;
+  --border2: #2e3a50;
+  --accent: #4f8ef7;
+  --accent2: #7c6af4;
+  --green: #22c55e;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --text: #e8edf5;
+  --text2: #9aa5bc;
+  --muted: #5a677d;
+  --radius: 10px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.08) 0%,transparent 70%)}
+.auth-screen.active{display:flex}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:40px;width:380px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.auth-logo-area{text-align:center;margin-bottom:26px}
+.auth-logo-icon{font-size:44px;display:block;margin-bottom:8px}
+.auth-league-name{font-size:17px;font-weight:800;color:var(--accent)}
+.auth-tagline{font-size:12px;color:var(--muted);margin-top:4px}
+.pending-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px;width:420px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.pending-icon{font-size:52px;margin-bottom:14px}
+.pending-title{font-size:20px;font-weight:800;color:var(--amber);margin-bottom:8px}
+.pending-title.suspended{color:var(--red)}
+.pending-msg{color:var(--text2);font-size:13px;line-height:1.7;margin-bottom:10px}
+
+.field-error{color:var(--red);font-size:11px;margin-top:5px;display:none;font-weight:600}
+.field-error.show{display:block}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.3px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 12px;font-size:13px;outline:none;font-family:var(--font)}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+
+.btn{padding:9px 16px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:white;width:100%}
+.btn-primary:hover{background:#3a7de0}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{background:var(--surface2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+/* App shell */
+.app-shell{display:none;min-height:100vh;flex-direction:column}
+.top-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;gap:10px;flex-wrap:wrap}
+.team-badge{display:flex;align-items:center;gap:10px}
+.team-badge-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:white;flex-shrink:0}
+.team-badge-name{font-size:14px;font-weight:800}
+.team-badge-sub{font-size:11px;color:var(--muted)}
+.header-right{display:flex;align-items:center;gap:8px}
+.rt-badge{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text2)}
+.rt-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.rt-badge.offline .dot{background:var(--red)}
+.rt-badge.reconnecting .dot{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.icon-btn{width:34px;height:34px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text2)}
+.icon-btn:hover{color:var(--text);border-color:var(--border2)}
+
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:63px;z-index:40}
+.tab-btn{flex:1;padding:12px;text-align:center;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.tab-panel{display:none;padding:18px;max-width:720px;margin:0 auto;width:100%}
+.tab-panel.active{display:block}
+
+.purse-chip{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.purse-chip-label{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.5px}
+.purse-chip-val{font-size:20px;font-weight:900;font-family:var(--mono);color:var(--green)}
+.purse-progress-track{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:8px}
+.purse-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:3px;transition:width .3s}
+
+.idle-card,.paused-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
+.idle-card .icon,.paused-card .icon{font-size:40px;display:block;margin-bottom:10px}
+
+.auction-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+.player-showcase{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.player-photo{width:80px;height:100px;border-radius:10px;background:var(--surface2);object-fit:cover;flex-shrink:0}
+.player-showcase-name{font-size:18px;font-weight:800}
+.player-showcase-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.player-showcase-base{font-size:12px;color:var(--text2);margin-top:6px}
+
+.countdown-bar-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.countdown-bar-fill{height:100%;background:var(--green);border-radius:4px;transition:width .25s linear}
+.countdown-bar-fill.warn{background:var(--amber)}
+.countdown-bar-fill.crit{background:var(--red)}
+.countdown-num-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:14px;font-family:var(--mono)}
+
+.bid-section{border-top:1px solid var(--border);padding-top:16px}
+.bid-current-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.bid-current-label{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.bid-current-val{font-size:26px;font-weight:900;font-family:var(--mono);color:var(--green)}
+.bid-leader-chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--surface2);color:var(--text2)}
+.bid-leader-chip.mine{background:rgba(34,197,94,.15);color:var(--green)}
+.bid-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.bid-preset{padding:10px;text-align:center;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-size:12px;font-weight:700;font-family:var(--mono)}
+.bid-preset.selected{border-color:var(--accent);background:rgba(79,142,247,.15);color:var(--accent)}
+.bid-box{display:flex;gap:8px}
+.bid-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:16px;font-family:var(--mono);color:var(--text);outline:none}
+.bid-input.invalid{border-color:var(--red)}
+.bid-submit{padding:0 24px;border-radius:10px;background:var(--green);color:white;border:none;font-weight:800;cursor:pointer}
+.bid-success-flash{animation:bidFlash .5s}
+@keyframes bidFlash{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}100%{box-shadow:0 0 0 20px rgba(34,197,94,0)}}
+@keyframes inputShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:inputShake .3s}
+
+.squad-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.squad-avatar{width:40px;height:40px;border-radius:8px;background:var(--surface2);object-fit:cover;flex-shrink:0}
+.squad-name{font-weight:700;font-size:13px}
+.squad-role{font-size:11px;color:var(--muted)}
+.squad-price{margin-left:auto;font-family:var(--mono);font-weight:800;color:var(--green)}
+
+/* Squad Poster (captured by html2canvas) */
+.poster-wrap{overflow:hidden;border-radius:14px;margin-bottom:16px}
+.poster-card{background:linear-gradient(160deg,#0f1117,#161923);border:1px solid var(--border);padding:24px;width:100%}
+.poster-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:16px;border-bottom:2px solid var(--border)}
+.poster-team-dot{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:white}
+.poster-title{font-size:20px;font-weight:900}
+.poster-sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.poster-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.poster-row:last-child{border-bottom:none}
+.poster-player-photo{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--surface2)}
+.poster-player-name{font-weight:700;font-size:12px}
+.poster-player-price{margin-left:auto;font-family:var(--mono);font-weight:800;color:var(--green);font-size:12px}
+.poster-footer{margin-top:16px;padding-top:14px;border-top:2px solid var(--border);display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* Speed test */
+.speed-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+.speed-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.speed-metric{background:var(--surface2);border-radius:10px;padding:14px;text-align:center}
+.speed-metric-val{font-size:22px;font-weight:900;font-family:var(--mono)}
+.speed-metric-label{font-size:10px;color:var(--muted);text-transform:uppercase;margin-top:4px;font-weight:700}
+.speed-quality{text-align:center;font-size:13px;font-weight:700;margin-top:6px}
+.speed-quality.good{color:var(--green)}
+.speed-quality.ok{color:var(--amber)}
+.speed-quality.poor{color:var(--red)}
+
+.toast-wrap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;gap:8px;width:92%;max-width:400px}
+.toast{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .2s}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--accent)}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+
+.skeleton{background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:8px;height:56px;margin-bottom:8px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.loading-overlay{position:fixed;inset:0;background:rgba(8,9,13,.55);display:none;align-items:center;justify-content:center;z-index:999}
+.loading-overlay.show{display:flex}
+.loading-spinner{width:38px;height:38px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-loading{position:relative;color:transparent!important;pointer-events:none}
+.btn-loading::after{content:'';position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+
+.empty-state{text-align:center;color:var(--muted);padding:30px;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div></div>
+<div id="toastWrap" class="toast-wrap"></div>
+
+<!-- ================= AUTH ================= -->
+<div id="authScreen" class="auth-screen active">
+  <div class="auth-card">
+    <div class="auth-logo-area">
+      <span class="auth-logo-icon">🎯</span>
+      <div class="auth-league-name" id="authLeagueName">PRO AUCTION</div>
+      <div class="auth-tagline">Team Leader Login</div>
+    </div>
+    <div class="form-group"><label class="form-label">Username</label><input id="loginUsername" class="form-input" placeholder="e.g. royals" autocomplete="username"></div>
+    <div class="form-group"><label class="form-label">Password</label><input id="loginPassword" class="form-input" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+    <div id="loginError" class="field-error"></div>
+    <button class="btn btn-primary" id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<!-- ================= PENDING / SUSPENDED ================= -->
+<div id="pendingScreen" class="auth-screen">
+  <div class="pending-card">
+    <div class="pending-icon" id="pendingIcon">⏳</div>
+    <div class="pending-title" id="pendingTitle">Account Suspended</div>
+    <div class="pending-msg" id="pendingMsg">Contact your event admin.</div>
+    <button class="btn btn-outline btn-sm" id="pendingLogoutBtn">Sign out</button>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appShell" class="app-shell">
+  <div class="top-header">
+    <div class="team-badge">
+      <div class="team-badge-dot" id="teamDot">?</div>
+      <div><div class="team-badge-name" id="teamNameLabel">Team</div><div class="team-badge-sub" id="teamSubLabel">Leader</div></div>
+    </div>
+    <div class="header-right">
+      <div class="rt-badge" id="connBadge"><span class="dot"></span><span id="connLabel">Online</span></div>
+      <button class="icon-btn" id="speedTestNavBtn" title="Network speed test">📶</button>
+      <button class="icon-btn" id="logoutBtn" title="Sign out">⏻</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-btn active" data-tab="auction">Auction</div>
+    <div class="tab-btn" data-tab="squad">My Squad</div>
+    <div class="tab-btn" data-tab="network">Network</div>
+  </div>
+
+  <!-- ---------- AUCTION TAB ---------- -->
+  <div class="tab-panel active" id="tab-auction">
+    <div class="purse-chip">
+      <div><div class="purse-chip-label">Purse Remaining</div><div class="purse-chip-val" id="purseVal">₹0</div></div>
+      <div style="text-align:right"><div class="purse-chip-label">Total</div><div style="font-family:var(--mono);font-weight:700" id="purseTotalVal">₹0</div></div>
+    </div>
+    <div id="auctionArea"><div class="idle-card"><span class="icon">⏳</span>Waiting for the next player…</div></div>
+  </div>
+
+  <!-- ---------- SQUAD TAB ---------- -->
+  <div class="tab-panel" id="tab-squad">
+    <div class="purse-chip">
+      <div><div class="purse-chip-label">Purse Remaining</div><div class="purse-chip-val" id="purseVal2">₹0</div></div>
+      <div style="text-align:right"><div class="purse-chip-label">Players</div><div style="font-family:var(--mono);font-weight:700" id="squadCountVal">0</div></div>
+    </div>
+    <div class="purse-progress-track"><div class="purse-progress-fill" id="purseProgressFill" style="width:0%"></div></div>
+    <div style="margin:16px 0"><button class="btn btn-outline" style="width:100%" id="downloadPosterBtn">🖼️ Download Squad Poster</button></div>
+
+    <!-- Poster target for html2canvas -->
+    <div class="poster-wrap">
+      <div class="poster-card" id="posterCard">
+        <div class="poster-header">
+          <div class="poster-team-dot" id="posterTeamDot">?</div>
+          <div><div class="poster-title" id="posterTeamName">Team</div><div class="poster-sub" id="posterLeague">PRO AUCTION</div></div>
+        </div>
+        <div id="posterList"></div>
+        <div class="poster-footer"><span id="posterCount">0 players</span><span id="posterSpend">₹0 spent</span></div>
+      </div>
+    </div>
+
+    <div id="squadList"></div>
+  </div>
+
+  <!-- ---------- NETWORK TAB ---------- -->
+  <div class="tab-panel" id="tab-network">
+    <div class="speed-card">
+      <div style="font-weight:800;margin-bottom:4px">📶 Connection Speed Test</div>
+      <div style="font-size:12px;color:var(--muted)">Run this if bids feel slow to confirm — it helps the admin's Network Monitor know why.</div>
+      <div class="speed-grid">
+        <div class="speed-metric"><div class="speed-metric-val" id="speedPing">--</div><div class="speed-metric-label">Ping (ms)</div></div>
+        <div class="speed-metric"><div class="speed-metric-val" id="speedDownload">--</div><div class="speed-metric-label">Download (Mbps)</div></div>
+      </div>
+      <div class="speed-quality" id="speedQuality"></div>
+      <button class="btn btn-primary" id="runSpeedTestBtn" style="margin-top:10px">Run Speed Test</button>
+    </div>
+    <div class="speed-card">
+      <div style="font-weight:800;margin-bottom:8px">💓 Heartbeat</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.6">Your device sends a heartbeat every 20 seconds so the event admin can see your connection status live in their Network Monitor. Last sent: <span id="lastHeartbeatLabel" class="mono">—</span></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserSessionPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentSingleTabManager,
+  doc, getDoc, setDoc, updateDoc, collection,
+  query, where, onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
+
+/* ================= FIREBASE INIT ================= */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+// OFFLINE PERSISTENCE — leaders are often on venue WiFi; cached reads and
+// queued writes keep the bidding UI usable through brief drops.
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
+});
+const functions = getFunctions(app);
+const placeBidCallable = httpsCallable(functions, 'placeBid');
+
+/* ================= auctionId (from URL) ================= */
+const urlParams = new URLSearchParams(window.location.search);
+const auctionId = urlParams.get('auction');
+if (!auctionId) {
+  document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#9aa5bc;font-family:sans-serif">Missing auction link. Ask your event admin for the correct URL (must include ?auction=...).</div>';
+  throw new Error('Missing auctionId');
+}
+
+/* ================= XSS PROTECTION ================= */
+/* ================= BUNDLE OPTIMIZATION: lazy CDN script loader ================= */
+let _html2canvasPromise = null;
+function ensureHtml2Canvas() {
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  if (_html2canvasPromise) return _html2canvasPromise;
+  _html2canvasPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = () => resolve(window.html2canvas);
+    s.onerror = () => { _html2canvasPromise = null; reject(new Error('Failed to load html2canvas')); };
+    document.head.appendChild(s);
+  });
+  return _html2canvasPromise;
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ================= UI UTILITIES ================= */
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function setBtnLoading(btn, loading) { if (!btn) return; btn.disabled = loading; btn.classList.toggle('btn-loading', loading); }
+function friendlyError(err) {
+  const map = {
+    'auth/invalid-email': 'Enter a valid username.',
+    'auth/user-not-found': 'No account found for these credentials.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/invalid-credential': 'Incorrect username or password.',
+    'auth/too-many-requests': 'Too many attempts. Try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection.'
+  };
+  return map[err.code] || err.message || 'Something went wrong.';
+}
+function fmtMoney(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+
+/* ================= AUDIO (outbid alert) ================= */
+let audioCtx = null;
+function playAlertSound(freq = 660) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+    osc.frequency.value = freq; osc.type = 'sine';
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+  } catch (e) {}
+}
+
+/* ================= NETWORK STATUS (connection badge) ================= */
+function setConnBadge(state) {
+  const badge = document.getElementById('connBadge');
+  badge.className = `rt-badge ${state === 'online' ? '' : state}`;
+  document.getElementById('connLabel').textContent = state === 'online' ? 'Online' : state === 'reconnecting' ? 'Reconnecting' : 'Offline';
+  writeHeartbeat(state); // NETWORK STATUS UPDATE — push immediately on any change
+}
+window.addEventListener('online', () => setConnBadge('online'));
+window.addEventListener('offline', () => { setConnBadge('offline'); toast('Connection lost — you can still view cached data.', 'error'); });
+
+/* ================= AUTH: LOGIN / LOGOUT / SESSION RESTORE ================= */
+let currentUser = null;
+let currentProfile = null;
+let teamId = null;
+
+/* ================= MEMORY LEAK FIX: central listener tracking ================= */
+const activeUnsubs = [];
+function track(unsub) { activeUnsubs.push(unsub); return unsub; }
+function unsubscribeAll() { activeUnsubs.forEach(u => { try { u(); } catch (e) {} }); activeUnsubs.length = 0; }
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+['loginUsername', 'loginPassword'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+document.getElementById('pendingLogoutBtn').addEventListener('click', doLogout);
+
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.classList.remove('show');
+  if (!username || !password) { errEl.textContent = 'Enter username and password.'; errEl.classList.add('show'); return; }
+
+  setBtnLoading(btn, true);
+  try {
+    // Leader sessions are tab-scoped (matches the original app's behavior).
+    await setPersistence(auth, browserSessionPersistence);
+    const syntheticEmail = `${username}.${auctionId}@leaders.proauction.app`;
+    await signInWithEmailAndPassword(auth, syntheticEmail, password);
+    // onAuthStateChanged below takes it from here.
+  } catch (err) {
+    errEl.textContent = friendlyError(err);
+    errEl.classList.add('show');
+    setBtnLoading(btn, false);
+  }
+}
+
+let profileUnsub = null;
+async function doLogout() {
+  if (profileUnsub) profileUnsub();
+  unsubscribeAll(); // was only clearing profileUnsub — settings/team/auction_state/squad listeners leaked
+  stopHeartbeat();
+  if (currentUser) {
+    updateDoc(doc(db, 'network_status', currentUser.uid), { status: 'offline', lastSeen: serverTimestamp() }).catch(() => {});
+  }
+  await signOut(auth);
+  window.location.reload();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    document.getElementById('authScreen').classList.add('active');
+    document.getElementById('pendingScreen').classList.remove('active');
+    document.getElementById('appShell').style.display = 'none';
+    setBtnLoading(document.getElementById('loginBtn'), false);
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (!snap.exists() || snap.data().role !== 'teamLeader' || snap.data().auctionId !== auctionId) {
+      await signOut(auth);
+      document.getElementById('loginError').textContent = 'This account is not a team leader for this auction.';
+      document.getElementById('loginError').classList.add('show');
+      return;
+    }
+    currentUser = user;
+    currentProfile = snap.data();
+    teamId = currentProfile.teamId;
+
+    if (currentProfile.status === 'pending') { showPendingScreen(false); return; }
+    if (currentProfile.status === 'suspended') { showPendingScreen(true); await signOut(auth); return; }
+
+    profileUnsub = onSnapshot(doc(db, 'users', user.uid), liveSnap => {
+      const d = liveSnap.data();
+      if (d && d.status === 'suspended') {
+        toast('Your access was suspended.', 'error');
+        signOut(auth).then(() => window.location.reload());
+      }
+    });
+
+    enterApp();
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  }
+});
+
+function showPendingScreen(suspended) {
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('pendingScreen').classList.add('active');
+  document.getElementById('pendingIcon').textContent = suspended ? '🚫' : '⏳';
+  document.getElementById('pendingTitle').textContent = suspended ? 'Account Suspended' : 'Awaiting Approval';
+  document.getElementById('pendingTitle').classList.toggle('suspended', suspended);
+  document.getElementById('pendingMsg').textContent = suspended
+    ? 'Your access has been suspended by the event admin.'
+    : 'Your leader account is pending approval from the event admin.';
+}
+
+/* ================= APP BOOTSTRAP ================= */
+function enterApp() {
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('pendingScreen').classList.remove('active');
+  document.getElementById('appShell').style.display = 'flex';
+  document.getElementById('teamNameLabel').textContent = currentProfile.fullName || 'Team Leader';
+
+  subscribeSettings();
+  subscribeTeam();
+  subscribeAuctionState();
+  subscribeSquad();
+  startHeartbeat();
+  setConnBadge(navigator.onLine ? 'online' : 'offline');
+}
+
+/* Tabs */
+document.querySelectorAll('.tab-btn').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+document.getElementById('speedTestNavBtn').addEventListener('click', () => switchTab('network'));
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+}
+
+/* ================= SETTINGS (branding + timer) ================= */
+let settingsCache = null;
+function subscribeSettings() {
+  track(onSnapshot(doc(db, 'settings', auctionId), snap => {
+    settingsCache = snap.data();
+    if (settingsCache) document.getElementById('authLeagueName').textContent = settingsCache.leagueName || 'PRO AUCTION';
+    document.getElementById('posterLeague').textContent = settingsCache?.leagueName || 'PRO AUCTION';
+  }, () => {}));
+}
+
+/* ================= TEAM (purse, branding, suspension) ================= */
+let teamCache = null;
+function subscribeTeam() {
+  track(onSnapshot(doc(db, 'teams', teamId), snap => {
+    teamCache = snap.data();
+    if (!teamCache) return;
+    document.getElementById('teamDot').textContent = (teamCache.short_code || teamCache.name || '?').charAt(0);
+    document.getElementById('teamDot').style.background = teamCache.color || '#4f8ef7';
+    document.getElementById('teamSubLabel').textContent = teamCache.name || '';
+    document.getElementById('purseVal').textContent = fmtMoney(teamCache.purse_remaining);
+    document.getElementById('purseVal2').textContent = fmtMoney(teamCache.purse_remaining);
+    document.getElementById('purseTotalVal').textContent = fmtMoney(teamCache.purse_total);
+    document.getElementById('purseProgressFill').style.width = teamCache.purse_total ? `${(teamCache.purse_remaining / teamCache.purse_total) * 100}%` : '0%';
+    document.getElementById('posterTeamDot').textContent = (teamCache.short_code || teamCache.name || '?').charAt(0);
+    document.getElementById('posterTeamDot').style.background = teamCache.color || '#4f8ef7';
+    document.getElementById('posterTeamName').textContent = teamCache.name || 'Team';
+
+    if (teamCache.account_status === 'suspended') {
+      toast('Your team has been suspended by the admin.', 'error');
+    }
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+/* ================= SERVER-TIMESTAMP COUNTDOWN + OFFSET CALIBRATION ================= */
+// OPTIMIZED: previously wrote a probe doc to network_status to round-trip a
+// serverTimestamp — that write ran BEFORE the first real heartbeat write
+// created the document, so it carried none of the required fields and was
+// rejected by Security Rules, leaving serverOffsetMs permanently at 0. Now
+// derived read-only from the auction_state listener's own fresh (non-cached)
+// updatedAt timestamp — no write, no rules dependency, cannot fail.
+let serverOffsetMs = 0;
+function calibrateFromSnapshot(snap, data) {
+  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+  const ts = data?.updatedAt;
+  if (ts?.toMillis) serverOffsetMs = ts.toMillis() - Date.now();
+}
+function serverNow() { return Date.now() + serverOffsetMs; }
+
+/* ================= AUCTION STATE + OUTBID BUG FIX ================= */
+let auctionStateCache = null;
+let countdownInterval = null;
+
+// FIX: outbid detection must reset per player. Without this, switching to a
+// new player (whose current_leader_team_id starts as null) or the very
+// first snapshot on page load would incorrectly fire an "outbid" toast for
+// a team that was simply never leading yet.
+let lastRenderedPlayerId = null;
+let lastKnownLeaderId = null;
+
+function subscribeAuctionState() {
+  track(onSnapshot(doc(db, 'auction_state', auctionId), snap => {
+    auctionStateCache = snap.data();
+    calibrateFromSnapshot(snap, auctionStateCache);
+    renderAuctionState();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function renderAuctionState() {
+  const s = auctionStateCache;
+  const area = document.getElementById('auctionArea');
+  if (!s || !s.current_player_id) {
+    lastRenderedPlayerId = null;
+    lastKnownLeaderId = null;
+    clearInterval(countdownInterval);
+    area.innerHTML = `<div class="idle-card"><span class="icon">⏳</span>Waiting for the next player…</div>`;
+    return;
+  }
+
+  // Reset outbid tracking whenever the player on the block changes —
+  // this is the core of the outbid bug fix.
+  if (s.current_player_id !== lastRenderedPlayerId) {
+    lastRenderedPlayerId = s.current_player_id;
+    lastKnownLeaderId = s.current_leader_team_id || null;
+    renderPlayerCard(s);
+  } else {
+    // Same player — check if WE were leading and just got outbid.
+    if (lastKnownLeaderId === teamId && s.current_leader_team_id && s.current_leader_team_id !== teamId) {
+      playAlertSound(440);
+      toast("You've been outbid!", 'error');
+    }
+    lastKnownLeaderId = s.current_leader_team_id || null;
+    updateBidUI(s);
+  }
+
+  if (s.is_live && !s.is_paused) startCountdownTicker(); else clearInterval(countdownInterval);
+}
+
+async function getPlayerDoc(playerId) {
+  const snap = await getDoc(doc(db, 'players', playerId));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+async function renderPlayerCard(s) {
+  const player = await getPlayerDoc(s.current_player_id);
+  if (!player) return;
+  const area = document.getElementById('auctionArea');
+  area.innerHTML = `
+    <div class="auction-card">
+      <div class="player-showcase">
+        ${player.photo_url ? `<img class="player-photo" src="${escapeHtml(player.photo_url)}">` : `<div class="player-photo"></div>`}
+        <div>
+          <div class="player-showcase-name">${escapeHtml(player.name)}</div>
+          <div class="player-showcase-meta">${escapeHtml(player.role || '')}</div>
+          <div class="player-showcase-base">Base Price: ${fmtMoney(player.base_price)}</div>
+        </div>
+      </div>
+      <div class="countdown-bar-track"><div class="countdown-bar-fill" id="countdownBarFill" style="width:100%"></div></div>
+      <div class="countdown-num-row"><span id="countdownNumLabel">--s</span><span>server time</span></div>
+      <div class="bid-section">
+        <div class="bid-current-row">
+          <div><div class="bid-current-label">Current Bid</div><div class="bid-current-val" id="currentBidVal">${fmtMoney(s.current_bid)}</div></div>
+          <div class="bid-leader-chip" id="leaderChip">No bids yet</div>
+        </div>
+        <div class="bid-presets" id="bidPresets"></div>
+        <div class="bid-box">
+          <input class="bid-input" id="bidInput" type="number" placeholder="Enter amount">
+          <button class="bid-submit" id="placeBidBtn">Bid</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('placeBidBtn').addEventListener('click', placeBid);
+  updateBidUI(s);
+  buildBidPresets(s.current_bid);
+}
+
+function updateBidUI(s) {
+  const bidValEl = document.getElementById('currentBidVal');
+  const chipEl = document.getElementById('leaderChip');
+  if (!bidValEl || !chipEl) return;
+  bidValEl.textContent = fmtMoney(s.current_bid);
+  if (s.current_leader_team_id) {
+    const mine = s.current_leader_team_id === teamId;
+    chipEl.textContent = mine ? "You're leading!" : 'Another team leads';
+    chipEl.className = 'bid-leader-chip' + (mine ? ' mine' : '');
+  } else {
+    chipEl.textContent = 'No bids yet';
+    chipEl.className = 'bid-leader-chip';
+  }
+}
+
+function buildBidPresets(currentBid) {
+  const wrap = document.getElementById('bidPresets');
+  if (!wrap) return;
+  const increments = [50, 100, 250];
+  wrap.innerHTML = increments.map(inc => `<div class="bid-preset" data-inc="${inc}">+${inc}</div>`).join('');
+  wrap.querySelectorAll('.bid-preset').forEach(el => el.addEventListener('click', () => {
+    wrap.querySelectorAll('.bid-preset').forEach(x => x.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('bidInput').value = currentBid + Number(el.dataset.inc);
+  }));
+}
+
+function startCountdownTicker() {
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    const s = auctionStateCache;
+    if (!s || !s.is_live || s.is_paused || !s.countdown_start) return;
+    const startMs = s.countdown_start.toMillis ? s.countdown_start.toMillis() : Date.parse(s.countdown_start);
+    const elapsed = (serverNow() - startMs) / 1000;
+    const remaining = Math.max(0, s.countdown_seconds - elapsed);
+    const pct = Math.max(0, Math.min(100, (remaining / s.countdown_seconds) * 100));
+    const fill = document.getElementById('countdownBarFill');
+    const label = document.getElementById('countdownNumLabel');
+    if (fill) {
+      fill.style.width = pct + '%';
+      fill.className = 'countdown-bar-fill' + (remaining <= 3 ? ' crit' : remaining <= 6 ? ' warn' : '');
+    }
+    if (label) label.textContent = Math.ceil(remaining) + 's';
+  }, 200);
+}
+
+/* ================= PLACE BID ================= */
+async function placeBid() {
+  const input = document.getElementById('bidInput');
+  const amount = Number(input.value);
+  const s = auctionStateCache;
+  if (!s || !s.current_player_id) return;
+
+  // Client-side pre-checks stay for instant feedback — the callable
+  // re-validates all of this authoritatively server-side regardless.
+  if (!amount || amount <= s.current_bid) {
+    input.classList.add('invalid', 'shake');
+    setTimeout(() => input.classList.remove('shake'), 300);
+    toast('Enter an amount higher than the current bid.', 'error');
+    return;
+  }
+  if (amount > (teamCache?.purse_remaining || 0)) {
+    input.classList.add('invalid', 'shake');
+    setTimeout(() => input.classList.remove('shake'), 300);
+    toast('That exceeds your remaining purse.', 'error');
+    return;
+  }
+  input.classList.remove('invalid');
+
+  const btn = document.getElementById('placeBidBtn');
+  setBtnLoading(btn, true);
+  try {
+    // OPTIMIZED: was addDoc(bids) + updateDoc(auction_state) as two separate,
+    // client-validated-only writes — replaced with one atomic, server-
+    // validated call. Closes the gap where a modified client could bypass
+    // the amount/purse/live checks entirely (Security Rules alone didn't
+    // enforce them), and removes an unreliable offline-optimistic write
+    // path in favor of an honest online-only failure if disconnected.
+    await placeBidCallable({ auctionId, playerId: s.current_player_id, amount });
+    lastKnownLeaderId = teamId; // WE are now leading — prevents a false self-outbid toast
+    document.querySelector('.auction-card')?.classList.add('bid-success-flash');
+    input.value = '';
+  } catch (err) {
+    toast(err?.message || 'Could not place bid.', 'error');
+  } finally {
+    setBtnLoading(btn, false);
+  }
+}
+
+/* ================= SQUAD ================= */
+let squadCache = [];
+function subscribeSquad() {
+  const q = query(collection(db, 'players'), where('auctionId', '==', auctionId), where('sold_to', '==', teamId));
+  track(onSnapshot(q, snap => {
+    squadCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSquad();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function renderSquad() {
+  document.getElementById('squadCountVal').textContent = squadCache.length;
+  const list = document.getElementById('squadList');
+  list.innerHTML = squadCache.length
+    ? squadCache.map(p => `
+      <div class="squad-card">
+        ${p.photo_url ? `<img class="squad-avatar" src="${escapeHtml(p.photo_url)}">` : `<div class="squad-avatar"></div>`}
+        <div><div class="squad-name">${escapeHtml(p.name)}</div><div class="squad-role">${escapeHtml(p.role || '')}</div></div>
+        <div class="squad-price">${fmtMoney(p.final_price)}</div>
+      </div>`).join('')
+    : `<div class="empty-state">No players acquired yet</div>`;
+
+  // Poster content (kept in sync for the html2canvas capture)
+  document.getElementById('posterCount').textContent = `${squadCache.length} player${squadCache.length === 1 ? '' : 's'}`;
+  const spend = squadCache.reduce((a, p) => a + (p.final_price || 0), 0);
+  document.getElementById('posterSpend').textContent = fmtMoney(spend) + ' spent';
+  document.getElementById('posterList').innerHTML = squadCache.length
+    ? squadCache.map(p => `
+      <div class="poster-row">
+        ${p.photo_url ? `<img class="poster-player-photo" src="${escapeHtml(p.photo_url)}" crossorigin="anonymous">` : `<div class="poster-player-photo"></div>`}
+        <div class="poster-player-name">${escapeHtml(p.name)}</div>
+        <div class="poster-player-price">${fmtMoney(p.final_price)}</div>
+      </div>`).join('')
+    : `<div style="color:var(--muted);font-size:12px;padding:10px 0">No players yet</div>`;
+}
+
+/* ================= DOWNLOAD SQUAD POSTER (html2canvas) ================= */
+document.getElementById('downloadPosterBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('downloadPosterBtn');
+  setBtnLoading(btn, true);
+  try {
+    const html2canvas = await ensureHtml2Canvas();
+    const canvas = await html2canvas(document.getElementById('posterCard'), {
+      backgroundColor: '#0f1117',
+      useCORS: true,
+      scale: 2
+    });
+    canvas.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(teamCache?.name || 'squad').replace(/\s+/g, '_').toLowerCase()}_poster.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }, 'image/png');
+    toast('Poster downloaded.', 'success');
+  } catch (err) {
+    toast('Could not generate poster image.', 'error');
+  } finally {
+    setBtnLoading(btn, false);
+  }
+});
+
+/* ================= SPEED TEST ================= */
+document.getElementById('runSpeedTestBtn').addEventListener('click', runSpeedTest);
+
+async function runSpeedTest() {
+  const btn = document.getElementById('runSpeedTestBtn');
+  setBtnLoading(btn, true);
+  document.getElementById('speedPing').textContent = '--';
+  document.getElementById('speedDownload').textContent = '--';
+  document.getElementById('speedQuality').textContent = '';
+
+  try {
+    // Ping: round-trip time to a small, already-cached Firebase SDK asset.
+    const pingUrl = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    const t0 = performance.now();
+    await fetch(pingUrl, { cache: 'no-store', mode: 'no-cors' });
+    const ping = Math.round(performance.now() - t0);
+
+    // Download: fetch a known-size asset and measure effective throughput.
+    const testUrl = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+    const t1 = performance.now();
+    const res = await fetch(testUrl, { cache: 'no-store' });
+    const blob = await res.blob();
+    const seconds = (performance.now() - t1) / 1000;
+    const bits = blob.size * 8;
+    const mbps = seconds > 0 ? (bits / seconds / 1_000_000).toFixed(2) : '0.00';
+
+    document.getElementById('speedPing').textContent = ping;
+    document.getElementById('speedDownload').textContent = mbps;
+
+    const qualityEl = document.getElementById('speedQuality');
+    if (ping < 150 && mbps > 2) { qualityEl.textContent = '✅ Good connection'; qualityEl.className = 'speed-quality good'; }
+    else if (ping < 400) { qualityEl.textContent = '⚠️ Usable, may lag on bids'; qualityEl.className = 'speed-quality ok'; }
+    else { qualityEl.textContent = '🔴 Poor — bids may be delayed'; qualityEl.className = 'speed-quality poor'; }
+
+    // NETWORK STATUS UPDATE — publish the result so the admin's Network
+    // Monitor can see WHY a leader might be experiencing lag.
+    if (currentUser) {
+      updateDoc(doc(db, 'network_status', currentUser.uid), {
+        pingMs: ping, downloadMbps: Number(mbps), lastSpeedTestAt: serverTimestamp()
+      }).catch(() => {});
+    }
+  } catch (err) {
+    toast('Speed test failed — check your connection.', 'error');
+  } finally {
+    setBtnLoading(btn, false);
+  }
+}
+
+/* ================= HEARTBEAT ================= */
+let heartbeatInterval = null;
+function startHeartbeat() {
+  writeHeartbeat(navigator.onLine ? 'online' : 'offline');
+  heartbeatInterval = setInterval(() => writeHeartbeat(navigator.onLine ? 'online' : 'offline'), 30000); // was 20000
+  document.addEventListener('visibilitychange', () => {
+    writeHeartbeat(document.visibilityState === 'visible' ? (navigator.onLine ? 'online' : 'offline') : 'reconnecting');
+  });
+}
+function stopHeartbeat() { clearInterval(heartbeatInterval); }
+
+function writeHeartbeat(status) {
+  if (!currentUser || !auctionId) return;
+  setDoc(doc(db, 'network_status', currentUser.uid), {
+    auctionId, uid: currentUser.uid, role: 'teamLeader', teamId,
+    status, lastSeen: serverTimestamp(), updatedAt: serverTimestamp()
+  }, { merge: true }).then(() => {
+    const label = document.getElementById('lastHeartbeatLabel');
+    if (label) label.textContent = new Date().toLocaleTimeString();
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

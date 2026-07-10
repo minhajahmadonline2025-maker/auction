@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Auction — Super Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap');
+
+:root {
+  --bg: #08090d;
+  --surface: #0f1117;
+  --surface2: #161923;
+  --surface3: #1d2330;
+  --border: #252d3d;
+  --border2: #2e3a50;
+  --accent: #4f8ef7;
+  --accent2: #7c6af4;
+  --green: #22c55e;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --text: #e8edf5;
+  --text2: #9aa5bc;
+  --muted: #5a677d;
+  --radius: 10px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* Auth screen */
+.auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;background:radial-gradient(ellipse at 50% 0%,rgba(245,158,11,0.08) 0%,transparent 70%)}
+.auth-screen.active{display:flex}
+.auth-card{background:rgba(15,17,23,.75);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:40px;width:400px;box-shadow:0 24px 60px rgba(0,0,0,0.5)}
+.auth-logo-area{text-align:center;margin-bottom:28px}
+.auth-logo-icon{font-size:44px;display:block;margin-bottom:8px}
+.auth-league-name{font-size:18px;font-weight:800;color:var(--amber);letter-spacing:1px}
+.auth-tagline{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-header{padding:22px 20px;border-bottom:1px solid var(--border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px}
+.sidebar-brand-icon{font-size:26px}
+.sidebar-brand h1{font-size:14px;font-weight:800;color:var(--amber);letter-spacing:.5px}
+.sidebar-brand p{font-size:11px;color:var(--muted);margin-top:1px}
+.sidebar-nav{padding:12px 0;flex:1}
+.nav-group-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:12px 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-left:2px solid transparent;transition:.15s;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--amber);border-left-color:var(--amber);background:rgba(245,158,11,.08)}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.sidebar-user{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sidebar-user-avatar{width:30px;height:30px;background:var(--amber);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#1c1005;flex-shrink:0}
+.sidebar-user-name{font-size:13px;font-weight:600;color:var(--text)}
+.sidebar-user-role{font-size:11px;color:var(--muted)}
+
+.main{padding:28px;overflow-y:auto;position:relative}
+.page{display:none;animation:fadeIn .2s}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;gap:16px}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.page-sub{font-size:13px;color:var(--muted);margin-top:3px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+
+/* Stat cards */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:26px}
+.stat-card{background:rgba(15,17,23,.65);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.c-accent::before{background:var(--accent)}
+.stat-card.c-green::before{background:var(--green)}
+.stat-card.c-amber::before{background:var(--amber)}
+.stat-card.c-red::before{background:var(--red)}
+.stat-card.c-cyan::before{background:var(--cyan)}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:700}
+.stat-val{font-size:28px;font-weight:800;color:var(--text);font-family:var(--mono)}
+.stat-val.accent{color:var(--accent)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:var(--amber)}
+.stat-val.red{color:var(--red)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* Table */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.table-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);gap:12px}
+.table-head-title{font-size:13px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 16px;color:var(--muted);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px;background:var(--surface2)}
+td{padding:12px 16px;border-top:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.015)}
+.empty-state{text-align:center;color:var(--muted);padding:40px 24px;font-size:13px}
+.empty-state-icon{font-size:36px;display:block;margin-bottom:10px;opacity:.4}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.badge-approved{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.badge-waiting{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
+.badge-rejected{background:rgba(244,63,94,.15);color:var(--red);border:1px solid rgba(244,63,94,.25)}
+.badge-suspended{background:rgba(244,63,94,.1);color:var(--red);border:1px solid rgba(244,63,94,.2)}
+.plan-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;background:rgba(124,106,244,.15);color:var(--accent2);border:1px solid rgba(124,106,244,.25)}
+.plan-badge.plan-trial{background:rgba(90,103,125,.18);color:var(--muted);border-color:var(--border2)}
+.plan-badge.plan-pro{background:rgba(245,158,11,.15);color:var(--amber);border-color:rgba(245,158,11,.25)}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;font-family:var(--font);white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--amber);color:#1c1005}
+.btn-primary:hover{background:#d97706;box-shadow:0 4px 12px rgba(245,158,11,.3)}
+.btn-success{background:var(--green);color:white}
+.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:white}
+.btn-danger:hover{background:#e11d48}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);cursor:pointer}
+.btn-outline:hover{background:var(--surface2);border-color:var(--border2)}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:6px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Forms */
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.3px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 12px;font-size:13px;outline:none;font-family:var(--font);transition:.15s}
+.form-input:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,158,11,.1)}
+.form-input::placeholder{color:var(--muted)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select.form-input option{background:var(--surface2)}
+.field-error{color:var(--red);font-size:11px;margin-top:5px;display:none;font-weight:600}
+.field-error.show{display:block}
+.form-input.invalid{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(244,63,94,.1)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:rgba(15,17,23,.88);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:28px;width:480px;max-width:95vw;max-height:92vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);position:relative}
+.modal h3{font-size:16px;font-weight:800;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.modal-close:hover{color:var(--text)}
+
+/* Confirm dialog */
+.confirm-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:400;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.confirm-modal-overlay.open{display:flex;animation:fadeIn .15s}
+.confirm-modal{background:rgba(22,25,35,.85);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:26px;width:400px;max-width:90vw;box-shadow:0 32px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06);animation:confirmPop .18s cubic-bezier(.34,1.56,.64,1)}
+@keyframes confirmPop{from{transform:scale(.94) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.confirm-modal-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px}
+.confirm-modal-icon.danger{background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.25)}
+.confirm-modal-icon.warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.25)}
+.confirm-modal-title{font-size:15px;font-weight:800;margin-bottom:8px;color:var(--text)}
+.confirm-modal-msg{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:22px}
+.confirm-modal-footer{display:flex;justify-content:flex-end;gap:10px}
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .2s;max-width:340px;pointer-events:auto}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--amber)}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* Loading */
+.loading-overlay{position:fixed;inset:0;background:rgba(8,9,13,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:999}
+.loading-overlay.show{display:flex}
+.loading-spinner{width:42px;height:42px;border:3px solid var(--border2);border-top-color:var(--amber);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-loading{position:relative;color:transparent!important;pointer-events:none}
+.btn-loading::after{content:'';position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;left:50%;top:50%;margin:-7px 0 0 -7px}
+
+.avatar{width:34px;height:34px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--muted);flex-shrink:0}
+.user-cell{display:flex;align-items:center;gap:10px}
+.user-cell-name{font-weight:700;color:var(--text);font-size:13px}
+.user-cell-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.mono{font-family:var(--mono);font-size:12px;color:var(--text2)}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{height:auto;position:relative}
+  .form-row{grid-template-columns:1fr}
+  table{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div></div>
+<div id="toastWrap" class="toast-wrap"></div>
+
+<!-- ================= AUTH SCREEN ================= -->
+<div id="authScreen" class="auth-screen active">
+  <div class="auth-card">
+    <div class="auth-logo-area">
+      <span class="auth-logo-icon">🛡️</span>
+      <div class="auth-league-name">PRO AUCTION</div>
+      <div class="auth-tagline">Super Admin Console</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input id="loginEmail" class="form-input" type="email" placeholder="you@proauction.app" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input id="loginPassword" class="form-input" type="password" placeholder="••••••••" autocomplete="current-password">
+      <div id="loginError" class="field-error"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="layout" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-icon">🛡️</span>
+        <div><h1>PRO AUCTION</h1><p>Super Admin</p></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-group-label">Management</div>
+      <div class="nav-item" data-page="owners"><span class="nav-icon">🏟️</span>Event Owners &amp; Auctions</div>
+      <div class="nav-item" data-page="subs"><span class="nav-icon">💳</span>Subscriptions</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar" id="userAvatar">S</div>
+        <div><div class="sidebar-user-name" id="userNameLabel">Super Admin</div><div class="sidebar-user-role">Platform Owner</div></div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center" id="logoutBtn">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Platform Dashboard</div>
+          <div class="page-sub">Cross-tenant overview of every auction on Pro Auction</div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card c-accent"><div class="stat-label">Total Auctions</div><div class="stat-val accent" id="statTotal">0</div></div>
+        <div class="stat-card c-green"><div class="stat-label">Active Auctions</div><div class="stat-val green" id="statActive">0</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Pending Approval</div><div class="stat-val amber" id="statPending">0</div></div>
+        <div class="stat-card c-red"><div class="stat-label">Suspended</div><div class="stat-val red" id="statSuspended">0</div></div>
+        <div class="stat-card c-cyan"><div class="stat-label">Active Subscriptions</div><div class="stat-val" id="statSubsActive">0</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Expiring ≤ 7 Days</div><div class="stat-val amber" id="statExpiring">0</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-head"><span class="table-head-title">Recently Registered Owners</span></div>
+        <table>
+          <thead><tr><th>Owner</th><th>Event</th><th>Status</th><th>Registered</th></tr></thead>
+          <tbody id="recentOwnersBody"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- OWNERS & AUCTIONS ---------- -->
+    <section id="page-owners" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Event Owners &amp; Auctions</div>
+          <div class="page-sub">Create event-owner accounts, approve new auctions, suspend or reactivate existing ones</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="newOwnerBtn">+ New Event Owner</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Owner</th><th>Event / League</th><th>Auction ID</th><th>Auction Status</th><th>Plan</th><th>Registered</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="ownersBody"><tr><td colspan="7" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- SUBSCRIPTIONS ---------- -->
+    <section id="page-subs" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Subscriptions</div>
+          <div class="page-sub">Plan status and billing history across every tenant</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="newSubBtn">+ New Subscription</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Auction</th><th>Plan</th><th>Status</th><th>Start</th><th>End</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="subsBody"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ================= MODAL (generic) ================= -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- ================= CONFIRM DIALOG ================= -->
+<div class="confirm-modal-overlay" id="confirmOverlay">
+  <div class="confirm-modal" id="confirmBox"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  createUserWithEmailAndPassword, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentSingleTabManager,
+  doc, getDoc, setDoc, updateDoc, addDoc, collection,
+  query, where, onSnapshot, serverTimestamp, Timestamp
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+/* ---------------- Firebase init ---------------- */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
+});
+
+// Secondary throwaway app — used only for creating new owner accounts so
+// the super admin's own session is never disturbed.
+const secondaryApp = initializeApp(firebaseConfig, "Secondary");
+const secondaryAuth = getAuth(secondaryApp);
+
+/* ---------------- Small UI utilities (match existing app) ---------------- */
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function showLoading() { document.getElementById('loadingOverlay').classList.add('show'); }
+function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
+
+function setBtnLoading(btn, loading) {
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.classList.toggle('btn-loading', loading);
+}
+
+function friendlyError(err) {
+  const map = {
+    'auth/invalid-email': 'Enter a valid email address.',
+    'auth/user-disabled': 'This account has been disabled.',
+    'auth/user-not-found': 'No account found for these credentials.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/invalid-credential': 'Incorrect email or password.',
+    'auth/email-already-in-use': 'An account already exists for this email.',
+    'auth/weak-password': 'Password must be at least 6 characters.',
+    'auth/too-many-requests': 'Too many attempts. Try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection.'
+  };
+  return map[err.code] || err.message || 'Something went wrong. Please try again.';
+}
+
+function confirmDialog({ title, message, danger = false, confirmLabel = 'Confirm' }) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('confirmOverlay');
+    const box = document.getElementById('confirmBox');
+    box.innerHTML = `
+      <div class="confirm-modal-icon ${danger ? 'danger' : 'warn'}">${danger ? '⚠️' : '❓'}</div>
+      <div class="confirm-modal-title">${escapeHtml(title)}</div>
+      <div class="confirm-modal-msg">${escapeHtml(message)}</div>
+      <div class="confirm-modal-footer">
+        <button class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="confirmOkBtn">${escapeHtml(confirmLabel)}</button>
+      </div>`;
+    overlay.classList.add('open');
+    function cleanup(result) {
+      overlay.classList.remove('open');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onOverlay);
+      resolve(result);
+    }
+    const okBtn = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+    function onOk() { cleanup(true); }
+    function onCancel() { cleanup(false); }
+    function onOverlay(e) { if (e.target === overlay) cleanup(false); }
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onOverlay);
+  });
+}
+
+function openModal(html) {
+  document.getElementById('modalBox').innerHTML = html + `<button class="modal-close" id="modalCloseBtn">✕</button>`;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+function fmtDate(ts) {
+  if (!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function daysUntil(ts) {
+  if (!ts) return Infinity;
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return Math.ceil((d.getTime() - Date.now()) / 86400000);
+}
+
+/* ---------------- Auth: login / logout / session restore ---------------- */
+let currentUser = null;
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+['loginEmail', 'loginPassword'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.classList.remove('show');
+
+  if (!email || !password) {
+    errEl.textContent = 'Enter both email and password.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  setBtnLoading(btn, true);
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, email, password);
+    // onAuthStateChanged below does the ONE role-check read and either
+    // enters the app or shows the "not a super admin" error + resets the button.
+  } catch (err) {
+    errEl.textContent = friendlyError(err);
+    errEl.classList.add('show');
+    setBtnLoading(btn, false);
+  }
+}
+
+async function doLogout() {
+  unsubscribeAll();
+  await signOut(auth);
+  window.location.reload();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    document.getElementById('authScreen').classList.add('active');
+    document.getElementById('app').style.display = 'none';
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (!snap.exists() || snap.data().role !== 'superadmin') {
+      await signOut(auth);
+      const errEl = document.getElementById('loginError');
+      errEl.textContent = 'This account does not have Super Admin access.';
+      errEl.classList.add('show');
+      setBtnLoading(document.getElementById('loginBtn'), false);
+      return;
+    }
+    currentUser = { uid: user.uid, ...snap.data() };
+    enterApp();
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+    setBtnLoading(document.getElementById('loginBtn'), false);
+  }
+});
+
+/* ================= MEMORY LEAK FIX: central listener tracking ================= */
+const activeUnsubs = [];
+function track(unsub) { activeUnsubs.push(unsub); return unsub; }
+function unsubscribeAll() { activeUnsubs.forEach(u => { try { u(); } catch (e) {} }); activeUnsubs.length = 0; }
+
+function enterApp() {
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('app').style.display = 'grid';
+  document.getElementById('userNameLabel').textContent = currentUser.fullName || currentUser.email || 'Super Admin';
+  document.getElementById('userAvatar').textContent = (currentUser.fullName || currentUser.email || 'S').charAt(0).toUpperCase();
+  subscribeOwners();
+  subscribeSettings();
+  subscribeSubscriptions();
+}
+
+/* ---------------- Navigation ---------------- */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => showPage(item.dataset.page));
+});
+function showPage(name) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${name}`));
+}
+
+/* ---------------- Live data caches ---------------- */
+let ownersCache = [];     // users where role == 'owner'
+let settingsCache = {};   // auctionId -> settings doc data
+let subsCache = [];       // subscriptions docs
+
+function subscribeOwners() {
+  const q = query(collection(db, 'users'), where('role', '==', 'owner'));
+  track(onSnapshot(q, snap => {
+    ownersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderOwnersTable();
+    renderRecentOwners();
+    renderDashboardStats();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function subscribeSettings() {
+  track(onSnapshot(collection(db, 'settings'), snap => {
+    settingsCache = {};
+    snap.docs.forEach(d => { settingsCache[d.id] = d.data(); });
+    renderOwnersTable();
+    renderDashboardStats();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function subscribeSubscriptions() {
+  track(onSnapshot(collection(db, 'subscriptions'), snap => {
+    subsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSubsTable();
+    renderDashboardStats();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+/* ---------------- Dashboard ---------------- */
+function renderDashboardStats() {
+  const total = Object.keys(settingsCache).length;
+  const active = Object.values(settingsCache).filter(s => s.status === 'active').length;
+  const pending = ownersCache.filter(o => o.status === 'pending').length;
+  const suspended = Object.values(settingsCache).filter(s => s.status === 'suspended').length;
+  const subsActive = subsCache.filter(s => s.status === 'active').length;
+  const expiring = subsCache.filter(s => s.status === 'active' && daysUntil(s.endDate) <= 7 && daysUntil(s.endDate) >= 0).length;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statSuspended').textContent = suspended;
+  document.getElementById('statSubsActive').textContent = subsActive;
+  document.getElementById('statExpiring').textContent = expiring;
+}
+
+function renderRecentOwners() {
+  const body = document.getElementById('recentOwnersBody');
+  const rows = [...ownersCache].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 6);
+  if (!rows.length) {
+    body.innerHTML = `<tr><td colspan="4" class="empty-state"><span class="empty-state-icon">🏟️</span>No event owners registered yet</td></tr>`;
+    return;
+  }
+  body.innerHTML = rows.map(o => `
+    <tr>
+      <td>${escapeHtml(o.fullName || o.email)}</td>
+      <td>${escapeHtml(o.eventName || '—')}</td>
+      <td>${statusBadge(o.status)}</td>
+      <td class="mono">${fmtDate(o.createdAt)}</td>
+    </tr>`).join('');
+}
+
+/* ---------------- Owners & Auctions table ---------------- */
+function statusBadge(status) {
+  const map = { approved: 'badge-approved', pending: 'badge-waiting', suspended: 'badge-suspended', active: 'badge-approved', expired: 'badge-rejected' };
+  return `<span class="badge ${map[status] || 'badge-waiting'}">${escapeHtml(status)}</span>`;
+}
+
+function planBadge(plan) {
+  const cls = plan === 'pro' ? 'plan-pro' : plan === 'trial' ? 'plan-trial' : '';
+  return `<span class="plan-badge ${cls}">${escapeHtml(plan || 'none')}</span>`;
+}
+
+function renderOwnersTable() {
+  const body = document.getElementById('ownersBody');
+  if (!ownersCache.length) {
+    body.innerHTML = `<tr><td colspan="7" class="empty-state"><span class="empty-state-icon">🏟️</span>No event owners yet — create the first one</td></tr>`;
+    return;
+  }
+  body.innerHTML = ownersCache.map(o => {
+    const settings = settingsCache[o.auctionId] || {};
+    const currentSub = subsCache.filter(s => s.auctionId === o.auctionId).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))[0];
+    const auctionStatus = settings.status || 'pending';
+    const canApprove = o.status === 'pending' || auctionStatus === 'pending';
+    const canSuspend = auctionStatus === 'active';
+    const canReactivate = auctionStatus === 'suspended';
+    return `
+    <tr>
+      <td>
+        <div class="user-cell">
+          <div class="avatar">${escapeHtml((o.fullName || o.email || '?').charAt(0).toUpperCase())}</div>
+          <div>
+            <div class="user-cell-name">${escapeHtml(o.fullName || '—')}</div>
+            <div class="user-cell-sub">${escapeHtml(o.email)}</div>
+          </div>
+        </div>
+      </td>
+      <td>${escapeHtml(settings.leagueName || o.eventName || '—')}</td>
+      <td class="mono">${escapeHtml(o.auctionId || '—')}</td>
+      <td>${statusBadge(auctionStatus)}</td>
+      <td>${planBadge(currentSub?.plan)}</td>
+      <td class="mono">${fmtDate(o.createdAt)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${canApprove ? `<button class="btn btn-success btn-xs" data-approve="${o.id}|${o.auctionId}">Approve</button>` : ''}
+        ${canSuspend ? `<button class="btn btn-danger btn-xs" data-suspend="${o.id}|${o.auctionId}">Suspend</button>` : ''}
+        ${canReactivate ? `<button class="btn btn-outline btn-xs" data-reactivate="${o.id}|${o.auctionId}">Reactivate</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  body.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', () => {
+    const [uid, auctionId] = b.dataset.approve.split('|'); approveAuction(uid, auctionId);
+  }));
+  body.querySelectorAll('[data-suspend]').forEach(b => b.addEventListener('click', () => {
+    const [uid, auctionId] = b.dataset.suspend.split('|'); suspendAuction(uid, auctionId);
+  }));
+  body.querySelectorAll('[data-reactivate]').forEach(b => b.addEventListener('click', () => {
+    const [uid, auctionId] = b.dataset.reactivate.split('|'); reactivateAuction(uid, auctionId);
+  }));
+}
+
+/* ---------------- Create Event Owner ---------------- */
+document.getElementById('newOwnerBtn').addEventListener('click', openCreateOwnerModal);
+
+function openCreateOwnerModal() {
+  openModal(`
+    <h3>➕ New Event Owner</h3>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input id="newOwnerName" class="form-input" placeholder="e.g. Rahim K.">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="newOwnerEmail" class="form-input" type="email" placeholder="owner@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Temporary Password</label>
+        <input id="newOwnerPassword" class="form-input" type="text" placeholder="min 6 characters">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Event / League Name</label>
+      <input id="newOwnerEvent" class="form-input" placeholder="e.g. KAMA Maslac Auction '26">
+    </div>
+    <div class="form-group">
+      <label class="form-label">WhatsApp / Phone</label>
+      <input id="newOwnerPhone" class="form-input" placeholder="+91-9xxxxxxxxx">
+    </div>
+    <div class="field-error" id="newOwnerError"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="newOwnerCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="newOwnerSubmitBtn">Create Owner</button>
+    </div>
+  `);
+  document.getElementById('newOwnerCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('newOwnerSubmitBtn').addEventListener('click', submitCreateOwner);
+}
+
+async function submitCreateOwner() {
+  const fullName = document.getElementById('newOwnerName').value.trim();
+  const email = document.getElementById('newOwnerEmail').value.trim();
+  const password = document.getElementById('newOwnerPassword').value;
+  const eventName = document.getElementById('newOwnerEvent').value.trim();
+  const phone = document.getElementById('newOwnerPhone').value.trim();
+  const errEl = document.getElementById('newOwnerError');
+  const btn = document.getElementById('newOwnerSubmitBtn');
+  errEl.classList.remove('show');
+
+  if (!fullName || !email || !password || !eventName) {
+    errEl.textContent = 'Fill in name, email, password, and event name.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  setBtnLoading(btn, true);
+  showLoading();
+  try {
+    // 1. Create the Firebase Auth account on the SECONDARY app instance so
+    //    the super admin's own session is untouched.
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+    const uid = cred.user.uid;
+    const auctionId = doc(collection(db, 'settings')).id;
+
+    // 2. Owner profile
+    await setDoc(doc(db, 'users', uid), {
+      auctionId, uid, role: 'owner', teamId: null, status: 'pending',
+      fullName, email, phone: phone || null, eventName,
+      approvedBy: null, approvedAt: null, createdAt: serverTimestamp()
+    });
+
+    // 3. Tenant shell — settings
+    await setDoc(doc(db, 'settings', auctionId), {
+      auctionId, ownerUid: uid, leagueName: eventName, leagueLogo: null,
+      timerDuration: 15, whatsappNumber: phone || '', whatsappMessage: '',
+      status: 'pending', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+
+    // 4. Tenant shell — auction_state
+    await setDoc(doc(db, 'auction_state', auctionId), {
+      auctionId, is_live: false, is_paused: false, current_player_id: null,
+      current_bid: 0, current_leader_team_id: null, countdown_start: null,
+      countdown_seconds: 15, updatedAt: serverTimestamp()
+    });
+
+    // 5. Starter subscription record (pending until approved)
+    await addDoc(collection(db, 'subscriptions'), {
+      auctionId, plan: 'trial', status: 'pending', startDate: null, endDate: null,
+      amount: 0, currency: 'INR', approvedBy: null, createdAt: serverTimestamp(), renewedFrom: null
+    });
+
+    // 6. Clean up the secondary session — it must never stay signed in.
+    await signOut(secondaryAuth);
+
+    toast('Event owner created. Approve them to activate the auction.', 'success');
+    closeModal();
+  } catch (err) {
+    errEl.textContent = friendlyError(err);
+    errEl.classList.add('show');
+  } finally {
+    setBtnLoading(btn, false);
+    hideLoading();
+  }
+}
+
+/* ---------------- Approve / Suspend / Reactivate ---------------- */
+async function approveAuction(uid, auctionId) {
+  const ok = await confirmDialog({
+    title: 'Approve auction?',
+    message: 'This activates the event owner\'s login and makes the auction live for team leaders and the public display.',
+    confirmLabel: 'Approve'
+  });
+  if (!ok) return;
+
+  showLoading();
+  try {
+    await updateDoc(doc(db, 'users', uid), { status: 'approved', approvedBy: currentUser.uid, approvedAt: serverTimestamp() });
+    await updateDoc(doc(db, 'settings', auctionId), { status: 'active', updatedAt: serverTimestamp() });
+
+    const pendingSub = subsCache.find(s => s.auctionId === auctionId && s.status === 'pending');
+    if (pendingSub) {
+      const start = Timestamp.now();
+      const end = Timestamp.fromMillis(Date.now() + 30 * 86400000); // 30-day trial window
+      await updateDoc(doc(db, 'subscriptions', pendingSub.id), {
+        status: 'active', startDate: start, endDate: end, approvedBy: currentUser.uid
+      });
+    }
+    toast('Auction approved and activated.', 'success');
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function suspendAuction(uid, auctionId) {
+  const ok = await confirmDialog({
+    title: 'Suspend auction?',
+    message: 'This immediately blocks the owner, all team leaders, and the public live display from accessing this auction.',
+    danger: true,
+    confirmLabel: 'Suspend'
+  });
+  if (!ok) return;
+
+  showLoading();
+  try {
+    await updateDoc(doc(db, 'users', uid), { status: 'suspended' });
+    await updateDoc(doc(db, 'settings', auctionId), { status: 'suspended', updatedAt: serverTimestamp() });
+    toast('Auction suspended.', 'success');
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function reactivateAuction(uid, auctionId) {
+  const ok = await confirmDialog({
+    title: 'Reactivate auction?',
+    message: 'This restores access for the event owner, their team leaders, and the public live display.',
+    confirmLabel: 'Reactivate'
+  });
+  if (!ok) return;
+
+  showLoading();
+  try {
+    await updateDoc(doc(db, 'users', uid), { status: 'approved' });
+    await updateDoc(doc(db, 'settings', auctionId), { status: 'active', updatedAt: serverTimestamp() });
+    toast('Auction reactivated.', 'success');
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+/* ---------------- Subscriptions table ---------------- */
+function renderSubsTable() {
+  const body = document.getElementById('subsBody');
+  if (!subsCache.length) {
+    body.innerHTML = `<tr><td colspan="6" class="empty-state"><span class="empty-state-icon">💳</span>No subscription records yet</td></tr>`;
+    return;
+  }
+  const rows = [...subsCache].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  body.innerHTML = rows.map(s => {
+    const settings = settingsCache[s.auctionId] || {};
+    const canRenew = s.status === 'active' || s.status === 'expired';
+    const canCancel = s.status === 'active' || s.status === 'pending';
+    const canActivate = s.status === 'pending';
+    return `
+    <tr>
+      <td>${escapeHtml(settings.leagueName || s.auctionId)}</td>
+      <td>${planBadge(s.plan)}</td>
+      <td>${statusBadge(s.status)}</td>
+      <td class="mono">${fmtDate(s.startDate)}</td>
+      <td class="mono">${fmtDate(s.endDate)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${canActivate ? `<button class="btn btn-success btn-xs" data-activate="${s.id}">Activate</button>` : ''}
+        ${canRenew ? `<button class="btn btn-outline btn-xs" data-renew="${s.id}|${s.auctionId}|${s.plan}">Renew</button>` : ''}
+        ${canCancel ? `<button class="btn btn-danger btn-xs" data-cancel="${s.id}">Cancel</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  body.querySelectorAll('[data-activate]').forEach(b => b.addEventListener('click', () => activateSubscription(b.dataset.activate)));
+  body.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => cancelSubscription(b.dataset.cancel)));
+  body.querySelectorAll('[data-renew]').forEach(b => b.addEventListener('click', () => {
+    const [id, auctionId, plan] = b.dataset.renew.split('|');
+    openRenewModal(id, auctionId, plan);
+  }));
+}
+
+async function activateSubscription(subId) {
+  const ok = await confirmDialog({ title: 'Activate subscription?', message: 'This starts a 30-day billing period immediately.', confirmLabel: 'Activate' });
+  if (!ok) return;
+  showLoading();
+  try {
+    const start = Timestamp.now();
+    const end = Timestamp.fromMillis(Date.now() + 30 * 86400000);
+    await updateDoc(doc(db, 'subscriptions', subId), { status: 'active', startDate: start, endDate: end, approvedBy: currentUser.uid });
+    toast('Subscription activated.', 'success');
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function cancelSubscription(subId) {
+  const ok = await confirmDialog({ title: 'Cancel subscription?', message: 'The tenant will lose active-plan status. This does not suspend the auction by itself.', danger: true, confirmLabel: 'Cancel Plan' });
+  if (!ok) return;
+  showLoading();
+  try {
+    await updateDoc(doc(db, 'subscriptions', subId), { status: 'cancelled' });
+    toast('Subscription cancelled.', 'success');
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function openRenewModal(subId, auctionId, currentPlan) {
+  openModal(`
+    <h3>🔄 Renew Subscription</h3>
+    <div class="form-group">
+      <label class="form-label">Plan</label>
+      <select id="renewPlan" class="form-input">
+        <option value="trial" ${currentPlan === 'trial' ? 'selected' : ''}>Trial</option>
+        <option value="basic" ${currentPlan === 'basic' ? 'selected' : ''}>Basic</option>
+        <option value="pro" ${currentPlan === 'pro' ? 'selected' : ''}>Pro</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount</label>
+        <input id="renewAmount" class="form-input" type="number" min="0" placeholder="e.g. 999">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (days)</label>
+        <input id="renewDays" class="form-input" type="number" min="1" value="30">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="renewCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="renewSubmitBtn">Renew</button>
+    </div>
+  `);
+  document.getElementById('renewCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('renewSubmitBtn').addEventListener('click', async () => {
+    const plan = document.getElementById('renewPlan').value;
+    const amount = Number(document.getElementById('renewAmount').value) || 0;
+    const days = Number(document.getElementById('renewDays').value) || 30;
+    const btn = document.getElementById('renewSubmitBtn');
+    setBtnLoading(btn, true);
+    showLoading();
+    try {
+      await updateDoc(doc(db, 'subscriptions', subId), { status: 'expired' });
+      const start = Timestamp.now();
+      const end = Timestamp.fromMillis(Date.now() + days * 86400000);
+      await addDoc(collection(db, 'subscriptions'), {
+        auctionId, plan, status: 'active', startDate: start, endDate: end,
+        amount, currency: 'INR', approvedBy: currentUser.uid, createdAt: serverTimestamp(), renewedFrom: subId
+      });
+      // A renewed, active subscription implies the auction should be usable again.
+      await updateDoc(doc(db, 'settings', auctionId), { status: 'active', updatedAt: serverTimestamp() });
+      toast('Subscription renewed.', 'success');
+      closeModal();
+    } catch (err) {
+      toast(friendlyError(err), 'error');
+    } finally {
+      setBtnLoading(btn, false);
+      hideLoading();
+    }
+  });
+}
+
+/* ---------------- New Subscription (manual, for an existing auction) ---------------- */
+document.getElementById('newSubBtn').addEventListener('click', openNewSubModal);
+
+function openNewSubModal() {
+  const options = ownersCache.map(o => {
+    const s = settingsCache[o.auctionId] || {};
+    return `<option value="${o.auctionId}">${escapeHtml(s.leagueName || o.eventName || o.auctionId)}</option>`;
+  }).join('');
+
+  openModal(`
+    <h3>➕ New Subscription</h3>
+    <div class="form-group">
+      <label class="form-label">Auction</label>
+      <select id="subAuctionId" class="form-input">${options || '<option value="">No auctions yet</option>'}</select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Plan</label>
+        <select id="subPlan" class="form-input">
+          <option value="trial">Trial</option>
+          <option value="basic">Basic</option>
+          <option value="pro">Pro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount</label>
+        <input id="subAmount" class="form-input" type="number" min="0" placeholder="e.g. 999">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Duration (days)</label>
+      <input id="subDays" class="form-input" type="number" min="1" value="30">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="subCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="subSubmitBtn">Create</button>
+    </div>
+  `);
+  document.getElementById('subCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('subSubmitBtn').addEventListener('click', async () => {
+    const auctionId = document.getElementById('subAuctionId').value;
+    const plan = document.getElementById('subPlan').value;
+    const amount = Number(document.getElementById('subAmount').value) || 0;
+    const days = Number(document.getElementById('subDays').value) || 30;
+    if (!auctionId) { toast('Select an auction first.', 'error'); return; }
+    const btn = document.getElementById('subSubmitBtn');
+    setBtnLoading(btn, true);
+    showLoading();
+    try {
+      const start = Timestamp.now();
+      const end = Timestamp.fromMillis(Date.now() + days * 86400000);
+      await addDoc(collection(db, 'subscriptions'), {
+        auctionId, plan, status: 'active', startDate: start, endDate: end,
+        amount, currency: 'INR', approvedBy: currentUser.uid, createdAt: serverTimestamp(), renewedFrom: null
+      });
+      toast('Subscription created.', 'success');
+      closeModal();
+    } catch (err) {
+      toast(friendlyError(err), 'error');
+    } finally {
+      setBtnLoading(btn, false);
+      hideLoading();
+    }
+  });
+}
+</script>
+</body>
+</html>

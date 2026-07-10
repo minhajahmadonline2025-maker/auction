@@ -1,0 +1,13 @@
+# Never commit your Firebase Admin SDK service account key
+serviceAccountKey.json
+
+# Cloud Functions dependencies (installed via npm install, not committed)
+functions/node_modules/
+
+# Firebase CLI local cache
+.firebase/
+firebase-debug.log
+
+# OS junk
+.DS_Store
+Thumbs.db

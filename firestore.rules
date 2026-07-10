@@ -1,0 +1,259 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // HELPERS
+    // ---------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function myUid() {
+      return request.auth.uid;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(myUid()));
+    }
+
+    function myProfile() {
+      return userDoc().data;
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(myUid()));
+    }
+
+    function isSuperAdmin() {
+      return hasUserDoc() && myProfile().role == 'superadmin';
+    }
+
+    function isApproved() {
+      return hasUserDoc() && myProfile().status == 'approved';
+    }
+
+    function isEditor(auctionId) {
+      return hasUserDoc()
+        && isApproved()
+        && myProfile().role == 'owner'
+        && myProfile().auctionId == auctionId;
+    }
+
+    function isReadOnlyStaff(auctionId) {
+      return hasUserDoc()
+        && isApproved()
+        && myProfile().role == 'readonly'
+        && myProfile().auctionId == auctionId;
+    }
+
+    function isAuctionStaff(auctionId) {
+      return isEditor(auctionId) || isReadOnlyStaff(auctionId);
+    }
+
+    function isLeaderOf(auctionId, teamId) {
+      return hasUserDoc()
+        && isApproved()
+        && myProfile().role == 'teamLeader'
+        && myProfile().auctionId == auctionId
+        && myProfile().teamId == teamId;
+    }
+
+    function isLeaderInAuction(auctionId) {
+      return hasUserDoc()
+        && isApproved()
+        && myProfile().role == 'teamLeader'
+        && myProfile().auctionId == auctionId;
+    }
+
+    // Public/live-display read: any signed-in principal, including the
+    // anonymous session live.html creates. No profile doc required.
+    // NOTE: true per-tenant read isolation for this open case is enforced
+    // by the CLIENT QUERY being scoped with where('auctionId','==', ...)
+    // (fixed in live.html) — rules cannot filter which documents a broad
+    // query returns, only reject/allow each one, and anonymous sessions
+    // have no auctionId of their own to compare against.
+    function canPublicRead() {
+      return isSignedIn();
+    }
+
+    function auctionIdUnchanged() {
+      return request.resource.data.auctionId == resource.data.auctionId;
+    }
+
+    // ---------------------------------------------------------------
+    // USERS  (role, auctionId, teamId, status live here)
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isSuperAdmin()
+        || myUid() == uid
+        || (isEditor(resource.data.auctionId) && resource.data.role == 'teamLeader');
+
+      // Self-registration as a pending owner (new tenant owner sign-up)
+      allow create: if isSuperAdmin()
+        || (myUid() == uid
+            && request.resource.data.role == 'owner'
+            && request.resource.data.status == 'pending')
+        // Owner creating a team leader for their own auction
+        || (isEditor(request.resource.data.auctionId)
+            && request.resource.data.role == 'teamLeader'
+            && request.resource.data.status == 'approved');
+
+      allow update: if isSuperAdmin()
+        // Owner may only update team-leader docs within their own auction,
+        // and may never change role/auctionId/teamId
+        || (isEditor(resource.data.auctionId)
+            && resource.data.role == 'teamLeader'
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.auctionId == resource.data.auctionId
+            && request.resource.data.teamId == resource.data.teamId)
+        // A user may edit only their own non-sensitive profile fields
+        || (myUid() == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.auctionId == resource.data.auctionId
+            && request.resource.data.teamId == resource.data.teamId);
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // PLAYERS
+    // ---------------------------------------------------------------
+    match /players/{playerId} {
+      allow read: if canPublicRead();
+
+      allow create: if isSuperAdmin() || isEditor(request.resource.data.auctionId);
+
+      allow update: if (isSuperAdmin() || isEditor(resource.data.auctionId))
+        && auctionIdUnchanged();
+
+      allow delete: if isSuperAdmin() || isEditor(resource.data.auctionId);
+    }
+
+    // ---------------------------------------------------------------
+    // TEAMS
+    // ---------------------------------------------------------------
+    match /teams/{teamId} {
+      allow read: if canPublicRead();
+
+      allow create: if isSuperAdmin() || isEditor(request.resource.data.auctionId);
+
+      allow update: if (isSuperAdmin() || isEditor(resource.data.auctionId))
+        && auctionIdUnchanged();
+
+      allow delete: if isSuperAdmin() || isEditor(resource.data.auctionId);
+    }
+
+    // ---------------------------------------------------------------
+    // BIDS  (append-only ledger)
+    // ---------------------------------------------------------------
+    // HARDENED: the direct-from-client teamLeader `create` branch has been
+    // REMOVED. Bids are now written exclusively through the `placeBid`
+    // Cloud Function (Admin SDK, which bypasses these rules entirely), so
+    // the only remaining legitimate direct-client writers are admins fixing
+    // data and the platform superadmin — a modified/DevTools client can no
+    // longer place an under-validated bid straight into Firestore.
+    match /bids/{bidId} {
+      allow read: if canPublicRead();
+
+      allow create: if isSuperAdmin() || isEditor(request.resource.data.auctionId);
+
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // AUCTION_STATE  (doc id == auctionId, one per tenant)
+    // ---------------------------------------------------------------
+    // HARDENED: the teamLeader narrow-field-diff `update` branch has been
+    // REMOVED for the same reason as bids above — `placeBid` now performs
+    // this exact update transactionally via the Admin SDK.
+    match /auction_state/{auctionId} {
+      allow read: if canPublicRead();
+
+      allow create: if isSuperAdmin() || isEditor(auctionId);
+
+      allow update: if isSuperAdmin() || isEditor(auctionId);
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // SETTINGS  (doc id == auctionId, one per tenant)
+    // ---------------------------------------------------------------
+    match /settings/{auctionId} {
+      allow read: if canPublicRead();
+
+      // Tenant shell creation during owner self-registration.
+      allow create: if isSuperAdmin()
+        || (isSignedIn() && request.resource.data.ownerUid == myUid());
+
+      allow update: if isSuperAdmin() || isEditor(auctionId);
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // AUCTION_LOG  (append-only)
+    // ---------------------------------------------------------------
+    match /auction_log/{logId} {
+      allow read: if isSuperAdmin() || isAuctionStaff(resource.data.auctionId);
+
+      // Admin SDK (Cloud Functions logAction()) bypasses rules entirely;
+      // this create branch covers admin.html's own local-mirror writes.
+      allow create: if isSuperAdmin() || isEditor(request.resource.data.auctionId);
+
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // NETWORK_STATUS  (doc id == uid, own-presence heartbeat)
+    // ---------------------------------------------------------------
+    match /network_status/{uid} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && myUid() == uid)
+        || isAuctionStaff(resource.data.auctionId);
+
+      allow create, update: if isSuperAdmin()
+        || (isSignedIn()
+            && myUid() == uid
+            && request.resource.data.uid == uid
+            && (isEditor(request.resource.data.auctionId)
+                || isReadOnlyStaff(request.resource.data.auctionId)
+                || isLeaderInAuction(request.resource.data.auctionId)));
+
+      allow delete: if isSuperAdmin() || myUid() == uid;
+    }
+
+    // ---------------------------------------------------------------
+    // SUBSCRIPTIONS  (billing/plan — superadmin managed)
+    // ---------------------------------------------------------------
+    match /subscriptions/{subscriptionId} {
+      allow read: if isSuperAdmin() || isAuctionStaff(resource.data.auctionId);
+
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // NOTIFICATIONS  (new — written only by Cloud Functions via Admin SDK,
+    // which bypasses these rules; clients only ever read their own)
+    // ---------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && resource.data.toUid == myUid())
+        || (isAuctionStaff(resource.data.auctionId) && resource.data.toRole == myProfile().role);
+
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // DEFAULT DENY — anything not explicitly matched above is blocked.
+    // ---------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

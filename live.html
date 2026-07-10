@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Auction — Live</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap');
+
+:root {
+  --bg: #08090d;
+  --surface: #0f1117;
+  --surface2: #161923;
+  --border: #252d3d;
+  --border2: #2e3a50;
+  --accent: #4f8ef7;
+  --green: #22c55e;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --text: #e8edf5;
+  --text2: #9aa5bc;
+  --muted: #5a677d;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);background:radial-gradient(ellipse at 50% -10%,rgba(79,142,247,0.10) 0%,transparent 60%),var(--bg)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes border{0%{background-position:0 0}100%{background-position:200% 0}}
+@keyframes confettiFall{0%{transform:translateY(-40px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(540deg);opacity:0}}
+@keyframes soldCardIn{from{opacity:0;transform:scale(.85) translateY(16px)}to{opacity:1;transform:none}}
+@keyframes stampIn{0%{opacity:0;transform:scale(2.2) rotate(-18deg)}60%{opacity:1;transform:scale(.92) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+
+/* Top bar */
+.top-bar{position:fixed;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;z-index:50;background:linear-gradient(180deg,rgba(8,9,13,.9),transparent)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-logo{width:38px;height:38px;border-radius:9px;object-fit:cover;background:var(--surface2);display:none}
+.brand-name{font-size:16px;font-weight:800;letter-spacing:.3px}
+.top-right{display:flex;align-items:center;gap:14px}
+.clock{font-family:var(--mono);font-size:14px;color:var(--text2);font-weight:700}
+.rt-badge{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text2)}
+.rt-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.rt-badge.reconnecting .dot{background:var(--amber);animation:pulse 1s infinite}
+.rt-badge.offline .dot{background:var(--red)}
+
+/* Loading / unavailable */
+.loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:200;flex-direction:column;gap:16px}
+.loading-overlay.hide{display:none}
+.loading-spinner{width:46px;height:46px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+.unavailable-screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:var(--bg);z-index:150}
+.unavailable-screen.show{display:flex}
+.unavailable-icon{font-size:56px;opacity:.6}
+.unavailable-title{font-size:22px;font-weight:800;color:var(--amber)}
+.unavailable-msg{color:var(--muted);font-size:14px;max-width:420px;line-height:1.6}
+
+/* Idle screen */
+.idle-screen{display:none;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;animation:fadeIn .4s}
+.idle-screen.show{display:flex}
+.idle-icon{font-size:80px;animation:float 3.5s ease-in-out infinite}
+.idle-title{font-size:26px;font-weight:800;color:var(--text2)}
+.idle-sub{font-size:14px;color:var(--muted)}
+
+/* Live screen */
+.live-screen{display:none;height:100vh;align-items:center;justify-content:center;padding:90px 32px 40px;animation:fadeIn .35s}
+.live-screen.show{display:flex}
+.player-panel{display:flex;align-items:center;gap:60px;max-width:1100px;width:100%}
+.photo-frame{width:260px;height:340px;border-radius:20px;overflow:hidden;background:var(--surface2);border:2px solid var(--border);flex-shrink:0;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.photo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-frame.skeleton{background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:900px 100%;animation:shimmer 1.6s infinite}
+.player-info{flex:1;min-width:0}
+.player-name{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05}
+.meta-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.meta-chip{padding:6px 14px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);font-size:13px;color:var(--text2);font-weight:600}
+.base-chip{font-family:var(--mono)}
+
+.bid-block{margin-top:34px;display:flex;align-items:center;gap:36px;flex-wrap:wrap}
+.current-bid-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.current-bid-amount{font-size:52px;font-weight:900;font-family:var(--mono);color:var(--green)}
+.leader-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:24px;background:var(--surface2);border:1px solid var(--border);font-size:15px;font-weight:700}
+.leader-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+.countdown-block{margin-top:30px;max-width:460px}
+.countdown-bar-track{height:12px;background:var(--surface2);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.countdown-bar-fill{height:100%;background:var(--green);transition:width .2s linear,background .2s}
+.countdown-bar-fill.warn{background:var(--amber)}
+.countdown-bar-fill.crit{background:var(--red)}
+.countdown-num-row{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--text2);font-family:var(--mono);font-weight:700}
+.paused-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:var(--amber);font-size:12px;font-weight:800;margin-top:14px}
+
+/* Bids ticker */
+.bids-strip{position:fixed;bottom:0;left:0;right:0;height:74px;background:linear-gradient(0deg,rgba(8,9,13,.95),rgba(8,9,13,.4));display:flex;align-items:center;gap:12px;padding:0 32px;overflow-x:auto;z-index:40}
+.bid-chip{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:22px;background:var(--surface);border:1px solid var(--border2);font-size:13px;font-weight:700;animation:slideIn .3s}
+.bid-chip .amt{color:var(--green);font-family:var(--mono)}
+.bid-chip .team-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* SOLD overlay */
+.sold-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:300;background:rgba(0,0,0,.55)}
+.sold-overlay.show{display:flex}
+.confetti-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti-piece{position:absolute;top:-30px;width:9px;height:16px;animation:confettiFall linear forwards}
+.sold-card{background:var(--surface);border:1px solid var(--border2);border-radius:22px;padding:44px 60px;text-align:center;animation:soldCardIn .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 40px 90px rgba(0,0,0,.6);position:relative}
+.sold-stamp{font-size:52px;font-weight:900;color:var(--green);letter-spacing:2px;animation:stampIn .5s cubic-bezier(.34,1.56,.64,1);text-shadow:0 0 30px rgba(34,197,94,.5)}
+.sold-player-name{font-size:24px;font-weight:800;margin-top:14px}
+.sold-team-name{font-size:16px;color:var(--text2);margin-top:6px}
+.sold-price{font-size:34px;font-weight:900;font-family:var(--mono);color:var(--green);margin-top:14px}
+
+.toast-wrap{position:fixed;top:74px;right:24px;z-index:500;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .2s;max-width:340px}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--accent)}
+
+@media(max-width:900px){
+  .player-panel{flex-direction:column;text-align:center;gap:24px}
+  .player-name{font-size:30px}
+  .photo-frame{width:200px;height:260px}
+  .bid-block{justify-content:center}
+  .current-bid-amount{font-size:38px}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div></div>
+
+<div id="unavailableScreen" class="unavailable-screen">
+  <div class="unavailable-icon">🚫</div>
+  <div class="unavailable-title" id="unavailableTitle">Auction Unavailable</div>
+  <div class="unavailable-msg" id="unavailableMsg">This auction link is invalid, or the auction is not currently active.</div>
+</div>
+
+<div class="top-bar">
+  <div class="brand">
+    <img id="brandLogo" class="brand-logo">
+    <div class="brand-name" id="brandName">PRO AUCTION</div>
+  </div>
+  <div class="top-right">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="rt-badge" id="connBadge"><span class="dot"></span><span id="connLabel">Online</span></div>
+  </div>
+</div>
+
+<div id="idleScreen" class="idle-screen">
+  <div class="idle-icon">⏳</div>
+  <div class="idle-title">Waiting for the next player…</div>
+  <div class="idle-sub" id="idleSub">The auction will resume shortly</div>
+</div>
+
+<div id="liveScreen" class="live-screen">
+  <div class="player-panel">
+    <div class="photo-frame" id="photoFrame"><img id="playerPhoto" src="" onerror="this.style.display='none'"></div>
+    <div class="player-info">
+      <div class="player-name" id="playerName">—</div>
+      <div class="meta-row">
+        <span class="meta-chip" id="playerRole"></span>
+        <span class="meta-chip base-chip" id="playerBase"></span>
+      </div>
+      <div class="bid-block">
+        <div>
+          <div class="current-bid-label">Current Bid</div>
+          <div class="current-bid-amount" id="currentBid">₹0</div>
+        </div>
+        <div class="leader-chip" id="leaderChip" style="display:none">
+          <span class="leader-dot" id="leaderDot"></span>
+          <span id="leaderName">—</span>
+        </div>
+      </div>
+      <div class="countdown-block" id="countdownBlock" style="display:none">
+        <div class="countdown-bar-track"><div class="countdown-bar-fill" id="cdFill"></div></div>
+        <div class="countdown-num-row"><span id="cdNum">--s</span><span id="cdStatus">Live</span></div>
+        <div class="paused-tag" id="pausedTag" style="display:none">⏸ Paused</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bids-strip" id="bidsStrip"></div>
+
+<div class="sold-overlay" id="soldOverlay">
+  <div class="confetti-layer" id="confettiLayer"></div>
+  <div class="sold-card">
+    <div class="sold-stamp">SOLD!</div>
+    <div class="sold-player-name" id="soldPlayerName">—</div>
+    <div class="sold-team-name" id="soldTeamName">—</div>
+    <div class="sold-price" id="soldPrice">₹0</div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  doc, getDoc, collection, query, where, orderBy, limit,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+/* ================= FIREBASE INIT ================= */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+// OPTIMIZATION: persistent cache (was in-memory-only) — a reconnect after a
+// dropped connection now replays from local cache instead of re-fetching
+// every document, cutting reads on the single highest-traffic screen.
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
+
+/* ================= auctionId FROM URL — no login screen at all ================= */
+const auctionId = new URLSearchParams(window.location.search).get('auction');
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function showUnavailable(title, msg) {
+  document.getElementById('loadingOverlay').classList.add('hide');
+  document.getElementById('idleScreen').classList.remove('show');
+  document.getElementById('liveScreen').classList.remove('show');
+  document.getElementById('unavailableTitle').textContent = title;
+  document.getElementById('unavailableMsg').textContent = msg;
+  document.getElementById('unavailableScreen').classList.add('show');
+}
+
+if (!auctionId) {
+  showUnavailable('Auction Unavailable', 'This link is missing an auction ID. Ask your event owner for the correct display link.');
+} else {
+  // Silent anonymous sign-in — NO login screen or user interaction of any kind.
+  // Firestore Security Rules require request.auth != null for reads, so this
+  // exists purely to satisfy that check; the visitor never sees it happen.
+  onAuthStateChanged(auth, user => {
+    if (user) { boot(); return; }
+    signInAnonymously(auth).catch(() => showUnavailable('Connection Error', 'Could not connect. Please refresh the page.'));
+  });
+}
+
+/* ================= CLOCK ================= */
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false }); }, 1000);
+
+/* ================= NETWORK STATUS ================= */
+function setConnBadge(state) {
+  const badge = document.getElementById('connBadge');
+  badge.className = `rt-badge ${state === 'online' ? '' : state}`;
+  document.getElementById('connLabel').textContent = state === 'online' ? 'Online' : state === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+}
+window.addEventListener('online', () => setConnBadge('online'));
+window.addEventListener('offline', () => { setConnBadge('offline'); toast('Connection lost — showing last known state.', 'error'); });
+setConnBadge(navigator.onLine ? 'online' : 'offline');
+
+/* ================= SERVER-TIMESTAMP COUNTDOWN (read-only, no writes) ================= */
+// live.html has read-only Firestore access, so the clock-skew offset is
+// calibrated opportunistically: every time a FRESH (non-cached) snapshot of
+// auction_state arrives, its own updatedAt server timestamp is compared
+// against this device's local clock. No write permission is ever needed.
+let serverOffsetMs = 0;
+function calibrateFromSnapshot(snap, data) {
+  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+  const ts = data?.updatedAt;
+  if (ts?.toMillis) serverOffsetMs = ts.toMillis() - Date.now();
+}
+function serverNow() { return Date.now() + serverOffsetMs; }
+
+/* ================= OPTIMIZED SNAPSHOTS ================= */
+// Only 4 realtime listeners run for the entire display, regardless of roster
+// size: settings, auction_state, teams (small, needed for colors/names), and
+// the last 8 bids. The current player is fetched with a single one-shot
+// getDoc() each time current_player_id changes — NOT a live listener over
+// the whole players collection, avoiding the original app's N-document
+// re-render on every unrelated player edit.
+let teamsCache = {};       // id -> team data, from ONE listener
+let settingsCache = null;
+let auctionStateCache = null;
+let currentPlayerCache = null;
+let lastFetchedPlayerId = null;
+let countdownInterval = null;
+let firstBidsEvent = true;
+let bootStarted = false;
+
+function boot() {
+  if (bootStarted) return;
+  bootStarted = true;
+
+  onSnapshot(doc(db, 'settings', auctionId), snap => {
+    if (!snap.exists()) { showUnavailable('Auction Not Found', 'No auction exists at this link.'); return; }
+    settingsCache = snap.data();
+    applyBranding();
+    if (settingsCache.status === 'suspended') {
+      showUnavailable('Auction Suspended', 'This auction has been suspended by the platform admin.');
+    } else if (settingsCache.status === 'pending') {
+      showUnavailable('Not Started Yet', 'This auction has not been approved to go live yet.');
+    } else {
+      document.getElementById('unavailableScreen').classList.remove('show');
+      document.getElementById('loadingOverlay').classList.add('hide');
+    }
+  }, () => showUnavailable('Connection Error', 'Could not load auction settings.'));
+
+  // OPTIMIZATION: server-side scoped query — was collection(db,'teams') with
+  // NO where clause, reading every tenant's teams platform-wide and
+  // filtering client-side (a cross-tenant read + a listener that re-fired on
+  // every OTHER auction's team edits too). Now scoped to this auction only.
+  const teamsQuery = query(collection(db, 'teams'), where('auctionId', '==', auctionId));
+  onSnapshot(teamsQuery, snap => {
+    teamsCache = {};
+    snap.docs.forEach(d => { teamsCache[d.id] = d.data(); });
+    renderAuctionScreen(); // team colors/names may have changed
+  }, () => {});
+
+  onSnapshot(doc(db, 'auction_state', auctionId), async (snap) => {
+    const data = snap.data();
+    calibrateFromSnapshot(snap, data);
+    const wasSoldPlayerId = auctionStateCache?.current_player_id;
+    auctionStateCache = data;
+
+    if (data?.current_player_id && data.current_player_id !== lastFetchedPlayerId) {
+      lastFetchedPlayerId = data.current_player_id;
+      const pSnap = await getDoc(doc(db, 'players', data.current_player_id));
+      currentPlayerCache = pSnap.exists() ? { id: pSnap.id, ...pSnap.data() } : null;
+    } else if (!data?.current_player_id) {
+      // Player just cleared — if the player we had was marked sold, show the overlay.
+      if (wasSoldPlayerId && currentPlayerCache?.id === wasSoldPlayerId) {
+        const finalSnap = await getDoc(doc(db, 'players', wasSoldPlayerId));
+        const finalData = finalSnap.exists() ? finalSnap.data() : null;
+        if (finalData?.status === 'sold') triggerSoldOverlay(finalData);
+      }
+      lastFetchedPlayerId = null;
+      currentPlayerCache = null;
+    }
+
+    renderAuctionScreen();
+    startCountdownTicker();
+  }, () => showUnavailable('Connection Error', 'Lost connection to the live auction state.'));
+
+  const bidsQuery = query(collection(db, 'bids'), where('auctionId', '==', auctionId), orderBy('created_at', 'desc'), limit(8));
+  onSnapshot(bidsQuery, snap => {
+    const bids = snap.docs.map(d => d.data()).reverse();
+    renderBidsStrip(bids);
+    if (!firstBidsEvent && !snap.metadata.fromCache) flashLatestBid();
+    firstBidsEvent = false;
+  }, () => {});
+}
+
+/* ================= BRANDING (Keep Dark Theme) ================= */
+function applyBranding() {
+  document.getElementById('brandName').textContent = settingsCache?.leagueName || 'PRO AUCTION';
+  const logo = document.getElementById('brandLogo');
+  if (settingsCache?.leagueLogo) { logo.src = settingsCache.leagueLogo; logo.style.display = 'block'; }
+}
+
+/* ================= RENDER: idle vs live ================= */
+function renderAuctionScreen() {
+  const s = auctionStateCache;
+  const idle = document.getElementById('idleScreen');
+  const live = document.getElementById('liveScreen');
+
+  if (!s || !s.current_player_id || !currentPlayerCache) {
+    live.classList.remove('show');
+    idle.classList.add('show');
+    return;
+  }
+  idle.classList.remove('show');
+  live.classList.add('show');
+
+  const p = currentPlayerCache;
+  document.getElementById('playerName').textContent = p.name || '—';
+  document.getElementById('playerRole').textContent = p.role || '';
+  document.getElementById('playerBase').textContent = 'Base ₹' + Number(p.base_price || 0).toLocaleString('en-IN');
+
+  const photo = document.getElementById('playerPhoto');
+  const frame = document.getElementById('photoFrame');
+  if (p.photo_url) { photo.src = p.photo_url; photo.style.display = 'block'; frame.classList.remove('skeleton'); }
+  else { photo.style.display = 'none'; frame.classList.add('skeleton'); }
+
+  document.getElementById('currentBid').textContent = '₹' + Number(s.current_bid || 0).toLocaleString('en-IN');
+
+  const leaderChip = document.getElementById('leaderChip');
+  if (s.current_leader_team_id && teamsCache[s.current_leader_team_id]) {
+    const team = teamsCache[s.current_leader_team_id];
+    leaderChip.style.display = 'inline-flex';
+    document.getElementById('leaderDot').style.background = team.color || 'var(--accent)';
+    document.getElementById('leaderName').textContent = team.name;
+  } else {
+    leaderChip.style.display = 'none';
+  }
+
+  const cdBlock = document.getElementById('countdownBlock');
+  const pausedTag = document.getElementById('pausedTag');
+  if (s.is_live) {
+    cdBlock.style.display = 'block';
+    pausedTag.style.display = s.is_paused ? 'inline-flex' : 'none';
+  } else {
+    cdBlock.style.display = 'none';
+  }
+}
+
+/* ================= SERVER-TIMESTAMP COUNTDOWN TICKER ================= */
+function startCountdownTicker() {
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    const s = auctionStateCache;
+    if (!s?.is_live || s?.is_paused || !s?.countdown_start) return;
+    const startMs = s.countdown_start.toMillis ? s.countdown_start.toMillis() : Date.parse(s.countdown_start);
+    const elapsed = (serverNow() - startMs) / 1000;
+    const total = s.countdown_seconds || 15;
+    const remaining = Math.max(0, Math.ceil(total - elapsed));
+    const fill = document.getElementById('cdFill');
+    const num = document.getElementById('cdNum');
+    if (!fill || !num) return;
+    const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+    fill.style.width = pct + '%';
+    fill.className = 'countdown-bar-fill' + (remaining <= 3 ? ' crit' : remaining <= 6 ? ' warn' : '');
+    num.textContent = remaining + 's';
+    document.getElementById('cdStatus').textContent = 'server time';
+  }, 200);
+}
+
+/* ================= BIDS TICKER ================= */
+function renderBidsStrip(bids) {
+  const strip = document.getElementById('bidsStrip');
+  strip.innerHTML = bids.map(b => {
+    const team = teamsCache[b.team_id];
+    return `<div class="bid-chip"><span class="team-dot" style="background:${escapeHtml(team?.color || '#4f8ef7')}"></span>${escapeHtml(b.team_name)} <span class="amt">₹${Number(b.amount).toLocaleString('en-IN')}</span></div>`;
+  }).join('');
+  strip.scrollLeft = strip.scrollWidth;
+}
+function flashLatestBid() {
+  const bidAmt = document.getElementById('currentBid');
+  bidAmt.style.transform = 'scale(1.08)';
+  setTimeout(() => { bidAmt.style.transform = 'none'; }, 200);
+}
+
+/* ================= SOLD OVERLAY + CONFETTI (Keep Animations) ================= */
+function triggerSoldOverlay(playerData) {
+  const team = teamsCache[playerData.sold_to];
+  document.getElementById('soldPlayerName').textContent = playerData.name || '—';
+  document.getElementById('soldTeamName').textContent = team?.name || '—';
+  document.getElementById('soldPrice').textContent = '₹' + Number(playerData.final_price || 0).toLocaleString('en-IN');
+  launchConfetti();
+  document.getElementById('soldOverlay').classList.add('show');
+  setTimeout(() => document.getElementById('soldOverlay').classList.remove('show'), 5000);
+}
+
+function launchConfetti() {
+  const layer = document.getElementById('confettiLayer');
+  layer.innerHTML = '';
+  const colors = ['#4f8ef7', '#22c55e', '#f59e0b', '#f43f5e', '#06b6d4'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+    piece.style.animationDelay = (Math.random() * 0.4) + 's';
+    layer.appendChild(piece);
+  }
+}
+</script>
+</body>
+</html>

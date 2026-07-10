@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Auction</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#08090d">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+:root{--bg:#08090d;--surface:#0f1117;--surface2:#161923;--border:#252d3d;--accent:#4f8ef7;--green:#22c55e;--amber:#f59e0b;--text:#e8edf5;--muted:#9aa5bc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,rgba(79,142,247,.1) 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.wrap{max-width:520px;width:100%;text-align:center}
+.logo{font-size:52px;margin-bottom:10px}
+h1{font-size:24px;font-weight:900;letter-spacing:-.5px;margin-bottom:6px}
+p.tag{color:var(--muted);font-size:13px;margin-bottom:36px}
+.cards{display:grid;gap:12px}
+a.card{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;text-decoration:none;color:var(--text);text-align:left;transition:.15s}
+a.card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.card-icon{font-size:26px;width:40px;text-align:center;flex-shrink:0}
+.card-title{font-weight:800;font-size:14px}
+.card-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.note{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.7;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:left}
+.note b{color:var(--amber)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="logo">🏆</div>
+    <h1>PRO AUCTION</h1>
+    <p class="tag">Multi-tenant live sports auction platform</p>
+    <div class="cards">
+      <a class="card" href="admin.html">
+        <span class="card-icon">🎙️</span>
+        <div><div class="card-title">Event Owner</div><div class="card-sub">Manage players, teams, and run the live auction</div></div>
+      </a>
+      <a class="card" href="super-admin.html">
+        <span class="card-icon">🛡️</span>
+        <div><div class="card-title">Super Admin</div><div class="card-sub">Approve auctions, manage owners &amp; subscriptions</div></div>
+      </a>
+    </div>
+    <div class="note">
+      <b>Team Leader</b> and <b>Live Display</b> links are auction-specific
+      (e.g. <code>leader.html?auction=xyz</code>, <code>live.html?auction=xyz</code>)
+      — share those directly from the Event Owner dashboard once an auction
+      is set up; they don't have a generic entry point here.
+    </div>
+  </div>
+</body>
+</html>

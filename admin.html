@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Auction — Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap');
+
+:root {
+  --bg: #08090d;
+  --surface: #0f1117;
+  --surface2: #161923;
+  --surface3: #1d2330;
+  --border: #252d3d;
+  --border2: #2e3a50;
+  --accent: #4f8ef7;
+  --accent2: #7c6af4;
+  --green: #22c55e;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --text: #e8edf5;
+  --text2: #9aa5bc;
+  --muted: #5a677d;
+  --radius: 10px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* Auth / pending / suspended screens */
+.auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.08) 0%,transparent 70%)}
+.auth-screen.active{display:flex}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:40px;width:400px;box-shadow:0 24px 60px rgba(0,0,0,0.5)}
+.auth-logo-area{text-align:center;margin-bottom:28px}
+.auth-logo-icon{font-size:48px;display:block;margin-bottom:8px}
+.auth-league-name{font-size:18px;font-weight:800;color:var(--accent);letter-spacing:1px}
+.auth-tagline{font-size:12px;color:var(--muted);margin-top:4px}
+.pending-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:40px;width:460px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.pending-icon{font-size:56px;margin-bottom:16px}
+.pending-title{font-size:22px;font-weight:800;color:var(--amber);margin-bottom:10px}
+.pending-title.suspended{color:var(--red)}
+.pending-msg{color:var(--text2);font-size:14px;line-height:1.75;margin-bottom:24px}
+.whatsapp-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 28px;background:#25d366;color:white;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;border:none;text-decoration:none;transition:.15s}
+.whatsapp-btn:hover{background:#1da851;transform:translateY(-1px)}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-header{padding:22px 20px;border-bottom:1px solid var(--border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px}
+.sidebar-brand-icon{font-size:26px}
+.sidebar-brand h1{font-size:14px;font-weight:800;color:var(--accent);letter-spacing:.5px}
+.sidebar-brand p{font-size:11px;color:var(--muted);margin-top:1px}
+.sidebar-nav{padding:12px 0;flex:1}
+.nav-group-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:12px 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-left:2px solid transparent;transition:.15s;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(79,142,247,.08)}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.sidebar-user{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sidebar-user-avatar{width:30px;height:30px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:white;flex-shrink:0}
+.sidebar-user-name{font-size:13px;font-weight:600;color:var(--text)}
+.sidebar-user-role{font-size:11px;color:var(--muted)}
+
+.main{padding:28px;overflow-y:auto;position:relative}
+.page{display:none;animation:fadeIn .2s}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;gap:16px}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.page-sub{font-size:13px;color:var(--muted);margin-top:3px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:26px}
+.stat-card{background:rgba(15,17,23,.65);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.c-accent::before{background:var(--accent)}
+.stat-card.c-green::before{background:var(--green)}
+.stat-card.c-amber::before{background:var(--amber)}
+.stat-card.c-red::before{background:var(--red)}
+.stat-card.c-cyan::before{background:var(--cyan)}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:700}
+.stat-val{font-size:28px;font-weight:800;color:var(--text);font-family:var(--mono)}
+.stat-val.accent{color:var(--accent)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:var(--amber)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.table-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);gap:12px}
+.table-head-title{font-size:13px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 16px;color:var(--muted);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px;background:var(--surface2)}
+td{padding:12px 16px;border-top:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.015)}
+.empty-state{text-align:center;color:var(--muted);padding:40px 24px;font-size:13px}
+.empty-state-icon{font-size:36px;display:block;margin-bottom:10px;opacity:.4}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.badge-live{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.badge-sold{background:rgba(79,142,247,.15);color:var(--accent);border:1px solid rgba(79,142,247,.25)}
+.badge-pending{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
+.badge-unsold{background:rgba(244,63,94,.15);color:var(--red);border:1px solid rgba(244,63,94,.25)}
+.badge-approved{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-waiting{background:rgba(245,158,11,.15);color:var(--amber)}
+.badge-suspended{background:rgba(244,63,94,.1);color:var(--red)}
+.role-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;background:rgba(6,182,212,.12);color:var(--cyan);border:1px solid rgba(6,182,212,.22)}
+.role-badge.role-readonly{background:rgba(90,103,125,.18);color:var(--muted);border-color:var(--border2)}
+
+.btn{padding:8px 16px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;font-family:var(--font);white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:white}
+.btn-primary:hover{background:#3a7de0;box-shadow:0 4px 12px rgba(79,142,247,.3)}
+.btn-success{background:var(--green);color:white}
+.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:white}
+.btn-danger:hover{background:#e11d48}
+.btn-amber{background:var(--amber);color:#1c1005}
+.btn-amber:hover{background:#d97706}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);cursor:pointer}
+.btn-outline:hover{background:var(--surface2);border-color:var(--border2)}
+.btn-ghost{background:transparent;color:var(--text2);border:none;cursor:pointer;font-family:var(--font);font-size:13px}
+.btn-ghost:hover{color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:6px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+.auction-strip{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.live-indicator{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.live-dot.live{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 1.5s infinite}
+.live-dot.pending-state{background:var(--amber);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.current-player-info{flex:1;min-width:160px}
+.current-player-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.current-player-name{font-size:16px;font-weight:800;color:var(--text)}
+.current-bid-area{text-align:center}
+.current-bid-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.current-bid-val{font-size:26px;font-weight:900;color:var(--green);font-family:var(--mono)}
+.auction-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+.countdown-display{background:var(--surface2);border:2px solid var(--border);border-radius:12px;padding:16px 24px;text-align:center;min-width:120px}
+.countdown-display.ticking{border-color:var(--green)}
+.countdown-display.warning{border-color:var(--amber)}
+.countdown-display.critical{border-color:var(--red);animation:border-pulse .5s infinite}
+@keyframes border-pulse{0%,100%{border-color:var(--red)}50%{border-color:transparent}}
+.countdown-num{font-size:36px;font-weight:900;font-family:var(--mono);color:var(--text);line-height:1}
+.countdown-label{font-size:10px;color:var(--muted);margin-top:4px;font-weight:700;text-transform:uppercase}
+.countdown-src{font-size:9px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+
+.lot-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
+.lot-num.live-num{background:rgba(34,197,94,.15);border-color:var(--green);color:var(--green)}
+.lot-num.pending-num{background:rgba(245,158,11,.1);border-color:var(--amber);color:var(--amber)}
+tr.row-live td{background:rgba(34,197,94,.04)}
+tr.row-unsold td{background:rgba(244,63,94,.03);opacity:.75}
+tr.row-sold td{opacity:.6}
+tr.drag-over td{background:rgba(79,142,247,.08)!important;outline:1px dashed var(--accent)}
+
+.player-cell{display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--muted);flex-shrink:0;overflow:hidden}
+.avatar.circle{border-radius:50%}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.team-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0}
+
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.3px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 12px;font-size:13px;outline:none;font-family:var(--font);transition:.15s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+.form-input::placeholder{color:var(--muted)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select.form-input option{background:var(--surface2)}
+.field-error{color:var(--red);font-size:11px;margin-top:5px;display:none;font-weight:600}
+.field-error.show{display:block}
+.form-input.invalid{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(244,63,94,.1)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:rgba(15,17,23,.88);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:28px;width:520px;max-width:95vw;max-height:92vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);position:relative}
+.modal h3{font-size:16px;font-weight:800;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.modal-close:hover{color:var(--text)}
+
+.confirm-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:400;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.confirm-modal-overlay.open{display:flex;animation:fadeIn .15s}
+.confirm-modal{background:rgba(22,25,35,.85);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:26px;width:400px;max-width:90vw;box-shadow:0 32px 80px rgba(0,0,0,.65);animation:confirmPop .18s cubic-bezier(.34,1.56,.64,1)}
+@keyframes confirmPop{from{transform:scale(.94) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.confirm-modal-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px}
+.confirm-modal-icon.danger{background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.25)}
+.confirm-modal-icon.warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.25)}
+.confirm-modal-title{font-size:15px;font-weight:800;margin-bottom:8px}
+.confirm-modal-msg{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:22px}
+.confirm-modal-footer{display:flex;justify-content:flex-end;gap:10px}
+
+.cropper-modal{z-index:300}
+.cropper-modal .modal{width:600px}
+.cropper-wrap{position:relative;width:100%;height:380px;background:#000;border-radius:10px;overflow:hidden;cursor:move}
+.cropper-img{position:absolute;transform-origin:top left}
+.crop-box{position:absolute;border:2px solid white;box-shadow:0 0 0 9999px rgba(0,0,0,.6)}
+.cropper-controls{display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;background:var(--surface2);border-radius:10px}
+.crop-zoom-slider{flex:1;accent-color:var(--accent)}
+
+.settings-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:18px}
+.settings-section h3{font-size:14px;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.info-box{background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.2);border-radius:8px;padding:12px 16px;font-size:12px;color:var(--accent);margin-bottom:16px;line-height:1.6}
+.warn-box{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:12px 16px;font-size:12px;color:var(--amber);margin-bottom:16px;line-height:1.6}
+.timer-options{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0}
+.timer-opt{padding:10px 4px;text-align:center;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-size:13px;font-weight:700;color:var(--text2);transition:.15s;font-family:var(--mono)}
+.timer-opt.selected{border-color:var(--accent);background:rgba(79,142,247,.15);color:var(--accent)}
+
+.log-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;align-items:flex-start}
+.log-item:last-child{border-bottom:none}
+.log-time{color:var(--muted);white-space:nowrap;font-family:var(--mono);font-size:11px;min-width:60px}
+.log-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.log-text{color:var(--text2);flex:1;line-height:1.5}
+.log-text strong{color:var(--text)}
+.log-amount{color:var(--green);font-weight:700;font-family:var(--mono)}
+
+.photo-upload-wrap{border:2px dashed var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:14px}
+.photo-upload-wrap:hover{border-color:var(--accent)}
+.photo-preview{display:flex;align-items:center;justify-content:center;width:80px;height:107px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);flex-shrink:0;overflow:hidden}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.team-photo-wrap{border:2px dashed var(--border);border-radius:10px;padding:12px;cursor:pointer;display:flex;align-items:center;gap:14px}
+.team-photo-thumb{width:56px;height:56px;border-radius:50%;border:2px solid var(--border);object-fit:cover;display:none}
+.team-photo-placeholder{width:56px;height:56px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .2s;max-width:340px;pointer-events:auto}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--accent)}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+
+.loading-overlay{position:fixed;inset:0;background:rgba(8,9,13,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:999}
+.loading-overlay.show{display:flex}
+.loading-spinner{width:42px;height:42px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-loading{position:relative;color:transparent!important;pointer-events:none}
+.btn-loading::after{content:'';position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;left:50%;top:50%;margin:-7px 0 0 -7px}
+
+.search-global{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:18px}
+.search-global input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13px;font-family:var(--font)}
+
+/* ── Global top bar: notifications + connection + sound toggle ── */
+.global-notif-bar{position:fixed;top:20px;right:32px;z-index:600;display:flex;align-items:center;gap:10px}
+.conn-badge{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text2);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.conn-badge.reconnecting .conn-dot{background:var(--amber);animation:pulse 1s infinite}
+.conn-badge.offline .conn-dot{background:var(--red)}
+.sound-toggle-btn{width:38px;height:38px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:var(--text2);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.sound-toggle-btn.muted{color:var(--red)}
+.notif-bell-wrap{position:relative}
+.notif-bell-btn{width:38px;height:38px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text2);position:relative;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.notif-bell-btn.has-new{animation:bellShake 1.5s infinite}
+@keyframes bellShake{0%,100%{transform:rotate(0)}10%{transform:rotate(12deg)}20%{transform:rotate(-10deg)}30%{transform:rotate(8deg)}50%{transform:rotate(0)}}
+.notif-count{position:absolute;top:-4px;right:-4px;background:var(--red);color:white;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.notif-panel{position:absolute;top:46px;right:0;width:340px;max-height:420px;overflow-y:auto;background:var(--surface);border:1px solid var(--border2);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;z-index:600}
+.notif-panel.open{display:block}
+.notif-panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px}
+.notif-item.unread{background:rgba(79,142,247,.05)}
+.notif-title{font-size:12px;font-weight:700;color:var(--text)}
+.notif-sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+.notif-time{font-size:10px;color:var(--muted);margin-top:4px}
+
+.banner-alert{display:none;align-items:center;gap:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:10px;padding:10px 16px;margin-bottom:14px;font-size:13px;color:var(--amber);font-weight:600}
+.banner-alert.show{display:flex}
+.banner-alert.danger{background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.35);color:var(--red)}
+
+/* ── Network Monitor / Heartbeat Dashboard ── */
+.presence-row{display:flex;align-items:center;gap:10px}
+.presence-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.presence-dot.online{background:var(--green);box-shadow:0 0 6px var(--green)}
+.presence-dot.reconnecting{background:var(--amber);animation:pulse 1s infinite}
+.presence-dot.offline{background:var(--muted)}
+.presence-name{font-weight:700;font-size:13px}
+.presence-sub{font-size:11px;color:var(--muted)}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{height:auto;position:relative}
+  .form-row{grid-template-columns:1fr}
+  .timer-options{grid-template-columns:repeat(3,1fr)}
+  .notif-panel{width:280px;right:-40px}
+  .global-notif-bar{top:12px;right:12px}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div></div>
+<div id="toastWrap" class="toast-wrap"></div>
+
+<!-- ================= AUTH SCREEN (Firebase Auth — login only) ================= -->
+<div id="authScreen" class="auth-screen active">
+  <div class="auth-card">
+    <div class="auth-logo-area">
+      <span class="auth-logo-icon" id="authLogoIcon">🏆</span>
+      <div class="auth-league-name" id="authLeagueName">PRO AUCTION</div>
+      <div class="auth-tagline">Event Owner Console</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input id="loginEmail" class="form-input" type="email" placeholder="you@email.com" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input id="loginPassword" class="form-input" type="password" placeholder="••••••••" autocomplete="current-password">
+      <div id="loginError" class="field-error"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<!-- ================= PENDING / SUSPENDED SCREEN ================= -->
+<div id="pendingScreen" class="auth-screen">
+  <div class="pending-card">
+    <div class="pending-icon" id="pendingIcon">⏳</div>
+    <div class="pending-title" id="pendingTitle">Awaiting Approval</div>
+    <div class="pending-msg" id="pendingMsg">Your account has been created but is not active yet. Contact the platform admin to get approved.</div>
+    <a href="#" id="pendingWhatsappBtn" class="whatsapp-btn" target="_blank">💬 Message on WhatsApp</a>
+    <div style="margin-top:20px"><button class="btn btn-outline btn-sm" id="pendingLogoutBtn">Sign out</button></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="layout" style="display:none">
+
+  <div class="global-notif-bar">
+    <div class="conn-badge" id="connBadge"><span class="conn-dot"></span><span id="connLabel">Online</span></div>
+    <button class="sound-toggle-btn" id="soundToggleBtn" title="Toggle audio alerts">🔊</button>
+    <div class="notif-bell-wrap">
+      <button class="notif-bell-btn" id="notifBellBtn">🔔<span class="notif-count" id="notifCount" style="display:none">0</span></button>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-panel-head"><span>Notifications</span><button class="btn-ghost" id="clearNotifsBtn">Clear</button></div>
+        <div id="notifList"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-icon">🏆</span>
+        <div><h1 id="sidebarLeague">PRO AUCTION</h1><p>Admin Panel</p></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-group-label">Auction</div>
+      <div class="nav-item" data-page="live"><span class="nav-icon">🔴</span>Live Auction</div>
+      <div class="nav-item" data-page="players"><span class="nav-icon">🧑</span>Players</div>
+      <div class="nav-item" data-page="teams"><span class="nav-icon">🛡️</span>Teams</div>
+      <div class="nav-item" data-page="results"><span class="nav-icon">🏁</span>Results</div>
+      <div class="nav-group-label">Staff</div>
+      <div class="nav-item" data-page="leaders"><span class="nav-icon">👤</span>Team Leaders</div>
+      <div class="nav-item" data-page="network"><span class="nav-icon">📡</span>Network Monitor</div>
+      <div class="nav-group-label">System</div>
+      <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span>Reports</div>
+      <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span>Settings</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar" id="userAvatar">A</div>
+        <div><div class="sidebar-user-name" id="userNameLabel">Owner</div><div class="sidebar-user-role" id="userRoleLabel">Event Owner</div></div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center" id="logoutBtn">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div><div class="page-title">Dashboard</div><div class="page-sub">Auction overview</div></div>
+      </div>
+      <div id="subExpiryBanner" class="banner-alert"><span>⚠️</span><span id="subExpiryMsg"></span></div>
+      <div class="stats-row">
+        <div class="stat-card c-accent"><div class="stat-label">Total Players</div><div class="stat-val accent" id="statPlayers">0</div></div>
+        <div class="stat-card c-green"><div class="stat-label">Sold</div><div class="stat-val green" id="statSold">0</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Pending</div><div class="stat-val amber" id="statPending">0</div></div>
+        <div class="stat-card c-red"><div class="stat-label">Unsold</div><div class="stat-val red" id="statUnsold">0</div></div>
+        <div class="stat-card c-cyan"><div class="stat-label">Teams</div><div class="stat-val" id="statTeams">0</div></div>
+        <div class="stat-card c-accent"><div class="stat-label">Total Spend</div><div class="stat-val accent" id="statSpend">₹0</div></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head"><span class="table-head-title">Recent Activity</span><button class="btn-ghost" id="clearLogBtn">Clear</button></div>
+        <div id="logList"></div>
+      </div>
+    </section>
+
+    <!-- ---------- LIVE AUCTION ---------- -->
+    <section id="page-live" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Live Auction</div><div class="page-sub">Countdown is server-timestamp based — every screen shows the same time regardless of device clock</div></div>
+        <div class="header-actions"><button class="btn btn-outline" id="undoBtn" disabled>↩ Undo Last Action</button></div>
+      </div>
+
+      <div class="auction-strip">
+        <div class="live-indicator"><span class="live-dot" id="liveDot"></span><span id="liveStatusLabel">Idle</span></div>
+        <div class="current-player-info">
+          <div class="current-player-label">On the Block</div>
+          <div class="current-player-name" id="currentPlayerName">No player selected</div>
+        </div>
+        <div class="current-bid-area">
+          <div class="current-bid-label">Current Bid</div>
+          <div class="current-bid-val" id="currentBidVal">₹0</div>
+        </div>
+        <div class="countdown-display" id="countdownDisplay">
+          <div class="countdown-num" id="countdownNum">--</div>
+          <div class="countdown-label">Seconds</div>
+          <div class="countdown-src" id="countdownSrc">server time</div>
+        </div>
+        <div class="auction-btns">
+          <button class="btn btn-success" id="startBtn">▶ Start</button>
+          <button class="btn btn-amber" id="pauseBtn">⏸ Pause</button>
+          <button class="btn btn-primary" id="soldBtn">✅ Sold</button>
+          <button class="btn btn-danger" id="unsoldBtn">❌ Unsold</button>
+          <button class="btn btn-outline" id="nextBtn">Next ▶</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-head"><span class="table-head-title">Auction Queue</span></div>
+        <table>
+          <thead><tr><th>Lot</th><th>Player</th><th>Base Price</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="queueBody"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- PLAYERS ---------- -->
+    <section id="page-players" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Players</div><div class="page-sub">Manage the player roster</div></div>
+        <div class="header-actions">
+          <button class="btn btn-outline" id="exportPlayersBtn">⬇ Export CSV</button>
+          <label class="btn btn-outline" style="cursor:pointer">⬆ Import CSV<input type="file" id="importPlayersInput" accept=".csv" style="display:none"></label>
+          <button class="btn btn-primary" id="addPlayerBtn">+ Add Player</button>
+        </div>
+      </div>
+      <div class="search-global"><span>🔍</span><input id="playerSearch" placeholder="Search players…"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Player</th><th>Role</th><th>Base Price</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="playersBody"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- TEAMS ---------- -->
+    <section id="page-teams" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Teams</div><div class="page-sub">Manage franchises and purses</div></div>
+        <div class="header-actions"><button class="btn btn-primary" id="addTeamBtn">+ Add Team</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Team</th><th>Purse Remaining</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="teamsBody"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- RESULTS ---------- -->
+    <section id="page-results" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Results</div><div class="page-sub">Final sold / unsold outcomes</div></div>
+        <div class="header-actions"><button class="btn btn-outline" id="exportResultsBtn">⬇ Export CSV</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Player</th><th>Team</th><th>Final Price</th><th>Status</th></tr></thead>
+          <tbody id="resultsBody"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- TEAM LEADERS ---------- -->
+    <section id="page-leaders" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Team Leaders</div><div class="page-sub">Create and manage bidder logins for each team</div></div>
+        <div class="header-actions"><button class="btn btn-primary" id="addLeaderBtn">+ New Team Leader</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Leader</th><th>Team</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="leadersBody"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- NETWORK MONITOR / HEARTBEAT DASHBOARD ---------- -->
+    <section id="page-network" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Network Monitor</div><div class="page-sub">Live heartbeat from every team leader &amp; staff device — a red/amber dot means a leader may not be seeing the current bid</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card c-green"><div class="stat-label">Online</div><div class="stat-val green" id="netOnline">0</div></div>
+        <div class="stat-card c-amber"><div class="stat-label">Reconnecting</div><div class="stat-val amber" id="netReconnecting">0</div></div>
+        <div class="stat-card c-red"><div class="stat-label">Offline</div><div class="stat-val red" id="netOffline">0</div></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-head"><span class="table-head-title">Connected Devices (Heartbeat)</span></div>
+        <table>
+          <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last Seen</th></tr></thead>
+          <tbody id="networkBody"><tr><td colspan="4" class="empty-state">No heartbeat data yet</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- REPORTS ---------- -->
+    <section id="page-reports" class="page">
+      <div class="page-header"><div><div class="page-title">Reports</div><div class="page-sub">Status breakdown</div></div></div>
+      <div class="table-wrap">
+        <div class="table-head"><span class="table-head-title">Player Status Breakdown</span></div>
+        <div id="reportBreakdown" style="padding:18px"></div>
+      </div>
+    </section>
+
+    <!-- ---------- SETTINGS ---------- -->
+    <section id="page-settings" class="page">
+      <div class="page-header"><div><div class="page-title">Settings</div><div class="page-sub">Branding, timer, and contact info</div></div></div>
+
+      <div class="settings-section">
+        <h3>🏷️ Branding</h3>
+        <div class="form-group"><label class="form-label">League Name</label><input id="settingsLeagueName" class="form-input"></div>
+        <button class="btn btn-primary" id="saveBrandingBtn">Save Branding</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>⏱️ Countdown Timer</h3>
+        <div class="info-box">Countdown start is written using Firestore's <code>serverTimestamp()</code> — every client (admin, leader, live display) computes remaining time against the same server clock, not the device that started it.</div>
+        <div class="timer-options" id="timerOptions"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>💬 WhatsApp Contact</h3>
+        <div class="form-group"><label class="form-label">Number</label><input id="settingsWhatsapp" class="form-input"></div>
+        <button class="btn btn-primary" id="saveWhatsappBtn">Save</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalBox"></div></div>
+<div class="confirm-modal-overlay" id="confirmOverlay"><div class="confirm-modal" id="confirmBox"></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  createUserWithEmailAndPassword, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentSingleTabManager,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection,
+  query, where, orderBy, limit, onSnapshot, serverTimestamp,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+/* ================= FIREBASE INIT ================= */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+// OFFLINE PERSISTENCE — Firestore Modular SDK v10.12.5 persistent cache,
+// so the admin panel keeps working (reads from cache) through a dropped
+// connection at a venue with patchy WiFi, and queues writes until back online.
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
+});
+
+// Secondary throwaway app — used only for creating team-leader accounts so
+// the owner's own session is never disturbed.
+const secondaryApp = initializeApp(firebaseConfig, "Secondary");
+const secondaryAuth = getAuth(secondaryApp);
+
+const CLOUDINARY_CLOUD_NAME = "YOUR_CLOUD_NAME";
+const CLOUDINARY_UPLOAD_PRESET = "auction";
+
+/* ================= XSS PROTECTION ================= */
+// Every piece of user-entered or Firestore-sourced text that is interpolated
+// into innerHTML MUST pass through escapeHtml first. Never bypass this.
+/* ================= BUNDLE OPTIMIZATION: lazy CDN script loader ================= */
+const _scriptCache = {};
+function loadScriptOnce(src) {
+  if (_scriptCache[src]) return _scriptCache[src];
+  _scriptCache[src] = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => { delete _scriptCache[src]; reject(new Error('Failed to load ' + src)); };
+    document.head.appendChild(s);
+  });
+  return _scriptCache[src];
+}
+async function ensurePapaParse() {
+  if (window.Papa) return window.Papa;
+  await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js');
+  return window.Papa;
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ================= UI UTILITIES ================= */
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg; // textContent, never innerHTML — extra XSS safety
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function showLoading() { document.getElementById('loadingOverlay').classList.add('show'); }
+function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
+function setBtnLoading(btn, loading) { if (!btn) return; btn.disabled = loading; btn.classList.toggle('btn-loading', loading); }
+
+function friendlyError(err) {
+  const map = {
+    'auth/invalid-email': 'Enter a valid email address.',
+    'auth/user-not-found': 'No account found for these credentials.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/invalid-credential': 'Incorrect email or password.',
+    'auth/email-already-in-use': 'An account already exists for this email.',
+    'auth/weak-password': 'Password must be at least 6 characters.',
+    'auth/too-many-requests': 'Too many attempts. Try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection.',
+    'permission-denied': 'You do not have permission to do that.'
+  };
+  return map[err.code] || err.message || 'Something went wrong. Please try again.';
+}
+
+function confirmDialog({ title, message, danger = false, confirmLabel = 'Confirm' }) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('confirmOverlay');
+    const box = document.getElementById('confirmBox');
+    box.innerHTML = `
+      <div class="confirm-modal-icon ${danger ? 'danger' : 'warn'}">${danger ? '⚠️' : '❓'}</div>
+      <div class="confirm-modal-title">${escapeHtml(title)}</div>
+      <div class="confirm-modal-msg">${escapeHtml(message)}</div>
+      <div class="confirm-modal-footer">
+        <button class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="confirmOkBtn">${escapeHtml(confirmLabel)}</button>
+      </div>`;
+    overlay.classList.add('open');
+    const okBtn = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+    function cleanup(result) {
+      overlay.classList.remove('open');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onOverlay);
+      resolve(result);
+    }
+    function onOk() { cleanup(true); }
+    function onCancel() { cleanup(false); }
+    function onOverlay(e) { if (e.target === overlay) cleanup(false); }
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onOverlay);
+  });
+}
+
+function openModal(html) {
+  document.getElementById('modalBox').innerHTML = html + `<button class="modal-close" id="modalCloseBtn">✕</button>`;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+/* ================= AUDIO ALERTS ================= */
+let soundEnabled = true;
+let audioCtx = null;
+function playAlertSound(freq = 880, duration = 0.12) {
+  if (!soundEnabled) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) { /* audio not available — never block the UI for this */ }
+}
+document.getElementById('soundToggleBtn').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundToggleBtn');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  btn.classList.toggle('muted', !soundEnabled);
+});
+
+/* ================= NETWORK MONITOR (this admin's own connection) ================= */
+function setConnBadge(state) {
+  const badge = document.getElementById('connBadge');
+  const label = document.getElementById('connLabel');
+  badge.className = `conn-badge ${state}`;
+  label.textContent = state === 'online' ? 'Online' : state === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+}
+window.addEventListener('online', () => setConnBadge('online'));
+window.addEventListener('offline', () => { setConnBadge('offline'); toast('Network connection lost — changes will sync once reconnected.', 'error'); });
+
+/* ================= NOTIFICATIONS ================= */
+let notifications = [];
+function pushNotification(title, sub, playSound = true) {
+  notifications.unshift({ title, sub, time: new Date(), unread: true });
+  notifications = notifications.slice(0, 30);
+  renderNotifPanel();
+  if (playSound) playAlertSound(880);
+  document.getElementById('notifBellBtn').classList.add('has-new');
+}
+function renderNotifPanel() {
+  const unread = notifications.filter(n => n.unread).length;
+  const countEl = document.getElementById('notifCount');
+  countEl.style.display = unread ? 'flex' : 'none';
+  countEl.textContent = unread;
+  document.getElementById('notifList').innerHTML = notifications.length
+    ? notifications.map(n => `<div class="notif-item ${n.unread ? 'unread' : ''}">
+        <div class="notif-body"><div class="notif-title">${escapeHtml(n.title)}</div><div class="notif-sub">${escapeHtml(n.sub)}</div>
+        <div class="notif-time">${n.time.toLocaleTimeString()}</div></div></div>`).join('')
+    : `<div class="empty-state">No notifications yet</div>`;
+}
+document.getElementById('notifBellBtn').addEventListener('click', () => {
+  document.getElementById('notifPanel').classList.toggle('open');
+  document.getElementById('notifBellBtn').classList.remove('has-new');
+  notifications.forEach(n => n.unread = false);
+  renderNotifPanel();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.notif-bell-wrap')) document.getElementById('notifPanel').classList.remove('open');
+});
+document.getElementById('clearNotifsBtn').addEventListener('click', () => { notifications = []; renderNotifPanel(); });
+
+/* ================= ACTIVITY LOG ================= */
+function addLog(action, text, amount = null) {
+  const icons = { sold: '✅', unsold: '❌', bid: '💰', queue_reorder: '🔀', settings_update: '⚙️', team_created: '🛡️' };
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.innerHTML = `<span class="log-icon">${icons[action] || '📝'}</span>
+    <span class="log-time">${new Date().toLocaleTimeString()}</span>
+    <span class="log-text">${escapeHtml(text)}${amount != null ? ` <span class="log-amount">₹${Number(amount).toLocaleString('en-IN')}</span>` : ''}</span>`;
+  document.getElementById('logList').prepend(item);
+
+  if (auctionId) {
+    addDoc(collection(db, 'auction_log'), {
+      auctionId, action, player_name: null, team_name: null, amount,
+      actorUid: currentUser?.uid || null, actorRole: currentProfile?.role || null,
+      created_at: serverTimestamp()
+    }).catch(() => {});
+  }
+}
+document.getElementById('clearLogBtn').addEventListener('click', () => { document.getElementById('logList').innerHTML = ''; });
+
+/* ================= AUTH: LOGIN / LOGOUT / SESSION RESTORE ================= */
+let currentUser = null;
+let currentProfile = null;
+let auctionId = null;
+let profileUnsub = null;
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+['loginEmail', 'loginPassword'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+document.getElementById('pendingLogoutBtn').addEventListener('click', doLogout);
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.classList.remove('show');
+
+  if (!email || !password) {
+    errEl.textContent = 'Enter both email and password.';
+    errEl.classList.add('show');
+    return;
+  }
+  setBtnLoading(btn, true);
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, email, password);
+    // onAuthStateChanged below takes over from here.
+  } catch (err) {
+    errEl.textContent = friendlyError(err);
+    errEl.classList.add('show');
+    setBtnLoading(btn, false);
+  }
+}
+
+async function doLogout() {
+  if (profileUnsub) profileUnsub();
+  unsubscribeAll(); // was relying only on window.location.reload() to tear listeners down
+  stopHeartbeat();
+  await signOut(auth);
+  window.location.reload();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    document.getElementById('authScreen').classList.add('active');
+    document.getElementById('pendingScreen').classList.remove('active');
+    document.getElementById('app').style.display = 'none';
+    setBtnLoading(document.getElementById('loginBtn'), false);
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (!snap.exists() || !['owner', 'readonly'].includes(snap.data().role)) {
+      await signOut(auth);
+      document.getElementById('loginError').textContent = 'This account does not have admin access.';
+      document.getElementById('loginError').classList.add('show');
+      return;
+    }
+    currentUser = user;
+    currentProfile = snap.data();
+    auctionId = currentProfile.auctionId;
+
+    if (currentProfile.status === 'pending') { showPendingScreen(false); return; }
+    if (currentProfile.status === 'suspended') { showPendingScreen(true); await signOut(auth); return; }
+
+    // Live listener: force logout the instant status flips mid-session.
+    profileUnsub = onSnapshot(doc(db, 'users', user.uid), liveSnap => {
+      const d = liveSnap.data();
+      if (d && d.status === 'suspended') {
+        toast('Your account was suspended.', 'error');
+        signOut(auth).then(() => window.location.reload());
+      }
+    });
+
+    enterApp();
+  } catch (err) {
+    toast(friendlyError(err), 'error');
+  }
+});
+
+function showPendingScreen(suspended) {
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('pendingScreen').classList.add('active');
+  document.getElementById('pendingIcon').textContent = suspended ? '🚫' : '⏳';
+  document.getElementById('pendingTitle').textContent = suspended ? 'Account Suspended' : 'Awaiting Approval';
+  document.getElementById('pendingTitle').classList.toggle('suspended', suspended);
+  document.getElementById('pendingMsg').textContent = suspended
+    ? 'Your auction has been suspended by the platform admin. Contact support to reactivate.'
+    : 'Your account is pending approval from the platform admin. You will be notified once activated.';
+  document.getElementById('pendingWhatsappBtn').href = `https://wa.me/?text=${encodeURIComponent('Requesting activation for my Pro Auction account: ' + (currentProfile?.eventName || ''))}`;
+}
+
+/* ================= APP BOOTSTRAP ================= */
+function isReadOnly() { return currentProfile?.role === 'readonly'; }
+function guardEdit() {
+  if (isReadOnly()) { toast('Your account is read-only.', 'error'); return false; }
+  return true;
+}
+
+function enterApp() {
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('pendingScreen').classList.remove('active');
+  document.getElementById('app').style.display = 'grid';
+  document.getElementById('userNameLabel').textContent = currentProfile.fullName || currentProfile.email;
+  document.getElementById('userAvatar').textContent = (currentProfile.fullName || 'A').charAt(0).toUpperCase();
+  document.getElementById('userRoleLabel').textContent = isReadOnly() ? 'Read-only Staff' : 'Event Owner';
+  if (isReadOnly()) {
+    document.querySelectorAll('.header-actions button, #addPlayerBtn, #addTeamBtn, #addLeaderBtn').forEach(b => b.style.display = 'none');
+  }
+
+  // Only pages every session needs are subscribed eagerly. Team Leaders and
+  // Network Monitor are LAZY-LOADED — their listeners don't attach until the
+  // owner actually opens those pages (REDUCE SNAPSHOT LISTENERS + READS for
+  // the common case of a session that never visits them).
+  subscribeSettings();
+  subscribeAuctionState();
+  subscribePlayers();
+  subscribeTeams();
+  subscribeLatestBid();
+  subscribeSubscription();
+  loadTimerOptions();
+  startHeartbeat();
+}
+
+/* Navigation + LAZY LOADING for secondary pages */
+const lazyPageLoaders = { leaders: subscribeLeaders, network: subscribeNetworkStatus };
+const lazyPagesStarted = new Set();
+document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => showPage(item.dataset.page)));
+function showPage(name) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${name}`));
+  if (lazyPageLoaders[name] && !lazyPagesStarted.has(name)) {
+    lazyPagesStarted.add(name);
+    lazyPageLoaders[name]();
+  }
+}
+
+/* ================= MEMORY LEAK FIX: central listener tracking ================= */
+const activeUnsubs = [];
+function track(unsub) { activeUnsubs.push(unsub); return unsub; }
+function unsubscribeAll() { activeUnsubs.forEach(u => { try { u(); } catch (e) {} }); activeUnsubs.length = 0; }
+
+/* ================= SERVER-TIMESTAMP-BASED COUNTDOWN ================= */
+// Clock-skew offset: how far this device's clock is from the Firestore
+// server clock. OPTIMIZED: previously calibrated via a dedicated write+read
+// probe to network_status — that write was silently rejected by Security
+// Rules (missing required fields), so the offset was always 0 and this
+// feature quietly did nothing. Now derived read-only from the auction_state
+// listener's own fresh (non-cached) updatedAt server timestamp: no write,
+// no rules dependency, cannot fail, and costs zero extra reads since it
+// rides on a listener we already have open.
+let serverOffsetMs = 0;
+function calibrateFromSnapshot(snap, data) {
+  if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+  const ts = data?.updatedAt;
+  if (ts?.toMillis) serverOffsetMs = ts.toMillis() - Date.now();
+}
+function serverNow() { return Date.now() + serverOffsetMs; }
+
+let countdownInterval = null;
+function startLocalCountdownTicker() {
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    if (!auctionStateCache?.is_live || auctionStateCache?.is_paused || !auctionStateCache?.countdown_start) return;
+    const startMs = auctionStateCache.countdown_start.toMillis ? auctionStateCache.countdown_start.toMillis() : Date.parse(auctionStateCache.countdown_start);
+    const elapsed = (serverNow() - startMs) / 1000;
+    const remaining = Math.max(0, Math.ceil(auctionStateCache.countdown_seconds - elapsed));
+    updateCountdownUI(remaining);
+    if (remaining <= 0) autoFinalize();
+  }, 250);
+}
+
+function updateCountdownUI(seconds) {
+  const el = document.getElementById('countdownDisplay');
+  document.getElementById('countdownNum').textContent = seconds;
+  el.classList.remove('ticking', 'warning', 'critical');
+  if (seconds <= 3) el.classList.add('critical');
+  else if (seconds <= 6) el.classList.add('warning');
+  else el.classList.add('ticking');
+}
+
+/* ================= AUCTION STATE / LIVE CONTROL ================= */
+let auctionStateCache = null;
+let playersCache = [];
+let teamsCache = [];
+let undoStack = [];
+
+function subscribeAuctionState() {
+  track(onSnapshot(doc(db, 'auction_state', auctionId), snap => {
+    auctionStateCache = snap.data();
+    calibrateFromSnapshot(snap, auctionStateCache);
+    renderAuctionStrip();
+    startLocalCountdownTicker();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function renderAuctionStrip() {
+  const s = auctionStateCache;
+  if (!s) return;
+  document.getElementById('liveDot').className = 'live-dot' + (s.is_live ? ' live' : s.current_player_id ? ' pending-state' : '');
+  document.getElementById('liveStatusLabel').textContent = s.is_live ? (s.is_paused ? 'Paused' : 'Live') : s.current_player_id ? 'On Deck' : 'Idle';
+  const player = playersCache.find(p => p.id === s.current_player_id);
+  document.getElementById('currentPlayerName').textContent = player ? player.name : 'No player selected';
+  document.getElementById('currentBidVal').textContent = '₹' + Number(s.current_bid || 0).toLocaleString('en-IN');
+}
+
+async function setLivePreview(playerId) {
+  if (!guardEdit()) return;
+  const batch = writeBatch(db);
+  playersCache.filter(p => p.status === 'live').forEach(p => batch.update(doc(db, 'players', p.id), { status: 'pending' }));
+  batch.update(doc(db, 'players', playerId), { status: 'live' });
+  batch.set(doc(db, 'auction_state', auctionId), {
+    auctionId, current_player_id: playerId, current_bid: playersCache.find(p => p.id === playerId)?.base_price || 0,
+    current_leader_team_id: null, is_live: false, is_paused: false, updatedAt: serverTimestamp()
+  }, { merge: true });
+  await batch.commit();
+}
+
+async function startCountdown() {
+  if (!guardEdit()) return;
+  const seconds = settingsCache?.timerDuration || 15;
+  await updateDoc(doc(db, 'auction_state', auctionId), {
+    is_live: true, is_paused: false, countdown_start: serverTimestamp(), countdown_seconds: seconds, updatedAt: serverTimestamp()
+  });
+}
+document.getElementById('startBtn').addEventListener('click', startCountdown);
+
+async function pauseCountdown() {
+  if (!guardEdit()) return;
+  await updateDoc(doc(db, 'auction_state', auctionId), { is_paused: !auctionStateCache.is_paused, updatedAt: serverTimestamp() });
+}
+document.getElementById('pauseBtn').addEventListener('click', pauseCountdown);
+
+async function autoFinalize() {
+  if (!guardEdit() || !auctionStateCache?.current_player_id) return;
+  if (auctionStateCache.current_leader_team_id) {
+    await completeSold(auctionStateCache.current_player_id, auctionStateCache.current_leader_team_id, auctionStateCache.current_bid);
+  } else {
+    await completeUnsold(auctionStateCache.current_player_id);
+  }
+}
+
+document.getElementById('soldBtn').addEventListener('click', () => {
+  if (!auctionStateCache?.current_player_id) return;
+  if (!auctionStateCache?.current_leader_team_id) { toast('No bids placed yet.', 'error'); return; }
+  completeSold(auctionStateCache.current_player_id, auctionStateCache.current_leader_team_id, auctionStateCache.current_bid);
+});
+document.getElementById('unsoldBtn').addEventListener('click', () => {
+  if (!auctionStateCache?.current_player_id) return;
+  completeUnsold(auctionStateCache.current_player_id);
+});
+document.getElementById('nextBtn').addEventListener('click', () => {
+  const next = [...playersCache].filter(p => p.status === 'pending').sort((a, b) => a.lot_number - b.lot_number)[0];
+  if (next) setLivePreview(next.id); else toast('No more pending players.', 'info');
+});
+
+async function completeSold(playerId, teamId, amount) {
+  if (!guardEdit()) return;
+  const player = playersCache.find(p => p.id === playerId);
+  const team = teamsCache.find(t => t.id === teamId);
+  undoStack.push({ type: 'sold', playerId, teamId, amount, prevPurse: team?.purse_remaining });
+  document.getElementById('undoBtn').disabled = false;
+
+  await updateDoc(doc(db, 'players', playerId), { status: 'sold', sold_to: teamId, final_price: amount, updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, 'teams', teamId), { purse_remaining: (team?.purse_remaining || 0) - amount });
+  await updateDoc(doc(db, 'auction_state', auctionId), { current_player_id: null, current_bid: 0, current_leader_team_id: null, is_live: false, countdown_start: null, updatedAt: serverTimestamp() });
+
+  addLog('sold', `${player?.name || 'Player'} sold to ${team?.name || 'team'}`, amount);
+  pushNotification('Player Sold', `${player?.name} → ${team?.name} for ₹${amount}`);
+}
+
+async function completeUnsold(playerId) {
+  if (!guardEdit()) return;
+  const player = playersCache.find(p => p.id === playerId);
+  const maxLot = Math.max(0, ...playersCache.map(p => p.lot_number || 0));
+  undoStack.push({ type: 'unsold', playerId, prevLot: player?.lot_number });
+  document.getElementById('undoBtn').disabled = false;
+
+  await updateDoc(doc(db, 'players', playerId), { status: 'unsold', lot_number: maxLot + 1, updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, 'auction_state', auctionId), { current_player_id: null, current_bid: 0, current_leader_team_id: null, is_live: false, countdown_start: null, updatedAt: serverTimestamp() });
+
+  addLog('unsold', `${player?.name || 'Player'} went unsold`);
+}
+
+document.getElementById('undoBtn').addEventListener('click', async () => {
+  if (!guardEdit() || !undoStack.length) return;
+  const action = undoStack.pop();
+  if (!undoStack.length) document.getElementById('undoBtn').disabled = true;
+
+  if (action.type === 'sold') {
+    await updateDoc(doc(db, 'players', action.playerId), { status: 'live', sold_to: null, final_price: null });
+    await updateDoc(doc(db, 'teams', action.teamId), { purse_remaining: action.prevPurse });
+    await updateDoc(doc(db, 'auction_state', auctionId), { current_player_id: action.playerId, current_bid: action.amount, current_leader_team_id: action.teamId });
+  } else if (action.type === 'unsold') {
+    await updateDoc(doc(db, 'players', action.playerId), { status: 'live', lot_number: action.prevLot });
+    await updateDoc(doc(db, 'auction_state', auctionId), { current_player_id: action.playerId });
+  }
+  toast('Last action undone.', 'success');
+});
+
+/* ================= PLAYERS ================= */
+// PERFORMANCE: batch the 5 downstream renders into one requestAnimationFrame
+// instead of running all 5 synchronously on every single snapshot event —
+// cheap insurance against rapid/overlapping updates (bulk import, multiple
+// admins editing at once) each paying for 5 full re-renders back to back.
+let _renderAllScheduled = false;
+function scheduleRenderAll(fn) {
+  if (_renderAllScheduled) return;
+  _renderAllScheduled = true;
+  requestAnimationFrame(() => { _renderAllScheduled = false; fn(); });
+}
+
+function subscribePlayers() {
+  const q = query(collection(db, 'players'), where('auctionId', '==', auctionId));
+  track(onSnapshot(q, snap => {
+    playersCache = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.lot_number || 0) - (b.lot_number || 0));
+    scheduleRenderAll(() => {
+      renderPlayersTable();
+      renderQueueTable();
+      renderResultsTable();
+      renderReports();
+      renderDashboardStats();
+    });
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function statusBadge(status) {
+  const map = { live: 'badge-live', sold: 'badge-sold', pending: 'badge-pending', unsold: 'badge-unsold' };
+  return `<span class="badge ${map[status] || 'badge-pending'}">${escapeHtml(status)}</span>`;
+}
+
+function renderPlayersTable(filterText = '') {
+  const body = document.getElementById('playersBody');
+  const rows = playersCache.filter(p => !filterText || p.name.toLowerCase().includes(filterText.toLowerCase()));
+  if (!rows.length) { body.innerHTML = `<tr><td colspan="5" class="empty-state">No players found</td></tr>`; return; }
+  body.innerHTML = rows.map(p => `
+    <tr>
+      <td><div class="player-cell"><div class="avatar">${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}">` : escapeHtml((p.name || '?').charAt(0))}</div>${escapeHtml(p.name)}</div></td>
+      <td>${escapeHtml(p.role || '—')}</td>
+      <td class="mono">₹${Number(p.base_price || 0).toLocaleString('en-IN')}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="text-align:right">
+        ${!isReadOnly() ? `<button class="btn btn-outline btn-xs" data-edit-player="${p.id}">Edit</button>
+        <button class="btn btn-danger btn-xs" data-del-player="${p.id}">Delete</button>` : ''}
+      </td>
+    </tr>`).join('');
+  body.querySelectorAll('[data-edit-player]').forEach(b => b.addEventListener('click', () => openPlayerModal(b.dataset.editPlayer)));
+  body.querySelectorAll('[data-del-player]').forEach(b => b.addEventListener('click', () => deletePlayer(b.dataset.delPlayer)));
+}
+
+document.getElementById('playerSearch').addEventListener('input', e => renderPlayersTable(e.target.value));
+document.getElementById('addPlayerBtn').addEventListener('click', () => openPlayerModal(null));
+
+function openPlayerModal(playerId) {
+  const p = playersCache.find(x => x.id === playerId) || {};
+  openModal(`
+    <h3>${playerId ? '✏️ Edit Player' : '➕ Add Player'}</h3>
+    <div class="form-group"><label class="form-label">Name</label><input id="pName" class="form-input" value="${escapeHtml(p.name || '')}"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Role</label><input id="pRole" class="form-input" value="${escapeHtml(p.role || '')}"></div>
+      <div class="form-group"><label class="form-label">Base Price</label><input id="pBase" type="number" class="form-input" value="${p.base_price || 0}"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Photo</label>
+      <div class="photo-upload-wrap" id="pPhotoDrop">
+        <div class="photo-preview" id="pPhotoPreview">${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}">` : '📷'}</div>
+        <div style="flex:1">
+          <input type="file" id="pPhotoFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-outline btn-sm" id="pPhotoPickBtn">Choose Photo</button>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px" id="pPhotoStatus">${p.photo_url ? 'Photo attached' : 'No photo yet — optional'}</div>
+        </div>
+      </div>
+      <input type="hidden" id="pPhoto" value="${escapeHtml(p.photo_url || '')}">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="playerCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="playerSaveBtn">Save</button>
+    </div>
+  `);
+  document.getElementById('pPhotoPickBtn').addEventListener('click', () => document.getElementById('pPhotoFile').click());
+  document.getElementById('pPhotoFile').addEventListener('change', (e) => handlePhotoFileSelect(e, 'pPhoto', 'pPhotoPreview', 'pPhotoStatus'));
+  document.getElementById('playerCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('playerSaveBtn').addEventListener('click', () => savePlayer(playerId));
+}
+
+// PREVIOUSLY MISSING: CLOUDINARY_CLOUD_NAME/CLOUDINARY_UPLOAD_PRESET were
+// declared but nothing ever called an upload function — the modal only had
+// a "paste a URL" text field. This restores real file-upload capability
+// using Cloudinary's unsigned upload endpoint.
+async function uploadToCloudinary(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+    method: 'POST', body: formData
+  });
+  if (!res.ok) throw new Error('Photo upload failed.');
+  const data = await res.json();
+  return data.secure_url;
+}
+
+async function handlePhotoFileSelect(event, hiddenInputId, previewId, statusId) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById(statusId);
+  const previewEl = document.getElementById(previewId);
+  statusEl.textContent = 'Uploading…';
+  try {
+    const url = await uploadToCloudinary(file);
+    document.getElementById(hiddenInputId).value = url;
+    previewEl.innerHTML = `<img src="${escapeHtml(url)}">`;
+    statusEl.textContent = 'Photo attached';
+  } catch (err) {
+    statusEl.textContent = 'Upload failed — try again';
+    toast(friendlyError(err), 'error');
+  }
+}
+
+async function savePlayer(playerId) {
+  if (!guardEdit()) return;
+  const name = document.getElementById('pName').value.trim();
+  const role = document.getElementById('pRole').value.trim();
+  const base_price = Number(document.getElementById('pBase').value) || 0;
+  const photo_url = document.getElementById('pPhoto').value.trim() || null;
+  if (!name) { toast('Player name is required.', 'error'); return; }
+
+  showLoading();
+  try {
+    if (playerId) {
+      await updateDoc(doc(db, 'players', playerId), { name, role, base_price, photo_url, updatedAt: serverTimestamp() });
+    } else {
+      const maxLot = Math.max(0, ...playersCache.map(p => p.lot_number || 0));
+      await addDoc(collection(db, 'players'), {
+        auctionId, name, role, nationality: null, played_for: null, base_price, photo_url,
+        status: 'pending', lot_number: maxLot + 1, sold_to: null, final_price: null,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+    }
+    toast('Player saved.', 'success');
+    closeModal();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { hideLoading(); }
+}
+
+async function deletePlayer(playerId) {
+  if (!guardEdit()) return;
+  const ok = await confirmDialog({ title: 'Delete player?', message: 'This cannot be undone.', danger: true, confirmLabel: 'Delete' });
+  if (!ok) return;
+  await deleteDoc(doc(db, 'players', playerId));
+  toast('Player deleted.', 'success');
+}
+
+/* CSV export/import — PapaParse is lazy-loaded on first use (BUNDLE OPTIMIZATION),
+   and import now writes via a single batch instead of N sequential awaited
+   writes (REDUCE WRITES round-trips). XSS-safe: values are CSV-escaped by PapaParse. */
+document.getElementById('exportPlayersBtn').addEventListener('click', async () => {
+  const Papa = await ensurePapaParse();
+  const csv = Papa.unparse(playersCache.map(p => ({ name: p.name, role: p.role, base_price: p.base_price, status: p.status })));
+  downloadFile(csv, 'players.csv', 'text/csv');
+});
+document.getElementById('importPlayersInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file || !guardEdit()) return;
+  const Papa = await ensurePapaParse();
+  Papa.parse(file, { header: true, complete: async (res) => {
+    showLoading();
+    const maxLot = Math.max(0, ...playersCache.map(p => p.lot_number || 0));
+    const rows = res.data.filter(row => row.name);
+    const batch = writeBatch(db);
+    rows.forEach((row, i) => {
+      const ref = doc(collection(db, 'players'));
+      batch.set(ref, {
+        auctionId, name: row.name, role: row.role || '', nationality: null, played_for: null,
+        base_price: Number(row.base_price) || 0, photo_url: null, status: 'pending',
+        lot_number: maxLot + i + 1, sold_to: null, final_price: null,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+    });
+    await batch.commit();
+    hideLoading();
+    toast('Players imported.', 'success');
+  }});
+});
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+/* ================= TEAMS ================= */
+function subscribeTeams() {
+  const q = query(collection(db, 'teams'), where('auctionId', '==', auctionId));
+  track(onSnapshot(q, snap => {
+    teamsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTeamsTable();
+    renderDashboardStats();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function renderTeamsTable() {
+  const body = document.getElementById('teamsBody');
+  if (!teamsCache.length) { body.innerHTML = `<tr><td colspan="4" class="empty-state">No teams yet</td></tr>`; return; }
+  body.innerHTML = teamsCache.map(t => `
+    <tr>
+      <td><span class="team-dot" style="background:${escapeHtml(t.color || '#4f8ef7')}"></span>${escapeHtml(t.name)}</td>
+      <td class="mono">₹${Number(t.purse_remaining || 0).toLocaleString('en-IN')}</td>
+      <td>${t.account_status === 'suspended' ? '<span class="badge badge-suspended">suspended</span>' : '<span class="badge badge-approved">active</span>'}</td>
+      <td style="text-align:right">${!isReadOnly() ? `<button class="btn btn-outline btn-xs" data-edit-team="${t.id}">Edit</button>` : ''}</td>
+    </tr>`).join('');
+  body.querySelectorAll('[data-edit-team]').forEach(b => b.addEventListener('click', () => openTeamModal(b.dataset.editTeam)));
+}
+
+document.getElementById('addTeamBtn').addEventListener('click', () => openTeamModal(null));
+function openTeamModal(teamId) {
+  const t = teamsCache.find(x => x.id === teamId) || {};
+  openModal(`
+    <h3>${teamId ? '✏️ Edit Team' : '➕ Add Team'}</h3>
+    <div class="form-group"><label class="form-label">Team Name</label><input id="tName" class="form-input" value="${escapeHtml(t.name || '')}"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Short Code</label><input id="tCode" class="form-input" value="${escapeHtml(t.short_code || '')}"></div>
+      <div class="form-group"><label class="form-label">Color</label><input id="tColor" type="color" class="form-input" value="${t.color || '#4f8ef7'}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Purse Total</label><input id="tPurse" type="number" class="form-input" value="${t.purse_total || 100000}"></div>
+    <div class="form-group">
+      <label class="form-label">Team Logo</label>
+      <div class="team-photo-wrap" id="tLogoDrop">
+        ${t.logo_url ? `<img id="tLogoThumb" class="team-photo-thumb" src="${escapeHtml(t.logo_url)}" style="display:block">` : `<div class="team-photo-placeholder" id="tLogoPlaceholder">🛡️</div><img id="tLogoThumb" class="team-photo-thumb" src="">`}
+        <div style="flex:1">
+          <input type="file" id="tLogoFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-outline btn-sm" id="tLogoPickBtn">Choose Logo</button>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px" id="tLogoStatus">${t.logo_url ? 'Logo attached' : 'No logo yet — optional'}</div>
+        </div>
+      </div>
+      <input type="hidden" id="tLogo" value="${escapeHtml(t.logo_url || '')}">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="teamCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="teamSaveBtn">Save</button>
+    </div>
+  `);
+  document.getElementById('tLogoPickBtn').addEventListener('click', () => document.getElementById('tLogoFile').click());
+  document.getElementById('tLogoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById('tLogoStatus');
+    statusEl.textContent = 'Uploading…';
+    try {
+      const url = await uploadToCloudinary(file);
+      document.getElementById('tLogo').value = url;
+      const thumb = document.getElementById('tLogoThumb');
+      thumb.src = url;
+      thumb.style.display = 'block';
+      document.getElementById('tLogoPlaceholder')?.remove();
+      statusEl.textContent = 'Logo attached';
+    } catch (err) {
+      statusEl.textContent = 'Upload failed — try again';
+      toast(friendlyError(err), 'error');
+    }
+  });
+  document.getElementById('teamCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('teamSaveBtn').addEventListener('click', () => saveTeam(teamId));
+}
+
+async function saveTeam(teamId) {
+  if (!guardEdit()) return;
+  const name = document.getElementById('tName').value.trim();
+  const short_code = document.getElementById('tCode').value.trim().toUpperCase();
+  const color = document.getElementById('tColor').value;
+  const purse_total = Number(document.getElementById('tPurse').value) || 0;
+  const logo_url = document.getElementById('tLogo').value.trim() || null;
+  if (!name) { toast('Team name is required.', 'error'); return; }
+  showLoading();
+  try {
+    if (teamId) {
+      await updateDoc(doc(db, 'teams', teamId), { name, short_code, color, purse_total, logo_url });
+    } else {
+      await addDoc(collection(db, 'teams'), {
+        auctionId, name, short_code, color, logo_url, leader_uid: null, leader_name: null,
+        owner_name: null, purse_total, purse_remaining: purse_total, account_status: 'active', created_at: serverTimestamp()
+      });
+      addLog('team_created', `Team "${name}" created`);
+    }
+    toast('Team saved.', 'success');
+    closeModal();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { hideLoading(); }
+}
+
+/* ================= LIVE AUCTION QUEUE ================= */
+function renderQueueTable() {
+  const body = document.getElementById('queueBody');
+  const rows = playersCache.filter(p => p.status !== 'sold');
+  if (!rows.length) { body.innerHTML = `<tr><td colspan="5" class="empty-state">Queue is empty</td></tr>`; return; }
+  body.innerHTML = rows.map(p => `
+    <tr class="${p.status === 'live' ? 'row-live' : p.status === 'unsold' ? 'row-unsold' : ''}">
+      <td><span class="lot-num ${p.status === 'live' ? 'live-num' : p.status === 'pending' ? 'pending-num' : ''}">${p.lot_number}</span></td>
+      <td>${escapeHtml(p.name)}</td>
+      <td class="mono">₹${Number(p.base_price || 0).toLocaleString('en-IN')}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="text-align:right">${!isReadOnly() && p.status !== 'live' ? `<button class="btn btn-outline btn-xs" data-set-live="${p.id}">Set On Deck</button>` : ''}</td>
+    </tr>`).join('');
+  body.querySelectorAll('[data-set-live]').forEach(b => b.addEventListener('click', () => setLivePreview(b.dataset.setLive)));
+}
+
+/* ================= RESULTS ================= */
+function renderResultsTable() {
+  const body = document.getElementById('resultsBody');
+  const rows = playersCache.filter(p => p.status === 'sold' || p.status === 'unsold');
+  if (!rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-state">No results yet</td></tr>`; return; }
+  body.innerHTML = rows.map(p => {
+    const team = teamsCache.find(t => t.id === p.sold_to);
+    return `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(team?.name || '—')}</td><td class="mono">${p.final_price ? '₹' + Number(p.final_price).toLocaleString('en-IN') : '—'}</td><td>${statusBadge(p.status)}</td></tr>`;
+  }).join('');
+}
+document.getElementById('exportResultsBtn').addEventListener('click', async () => {
+  const Papa = await ensurePapaParse();
+  const rows = playersCache.filter(p => p.status === 'sold' || p.status === 'unsold').map(p => ({
+    player: p.name, team: teamsCache.find(t => t.id === p.sold_to)?.name || '', final_price: p.final_price || '', status: p.status
+  }));
+  downloadFile(Papa.unparse(rows), 'results.csv', 'text/csv');
+});
+
+/* ================= REPORTS ================= */
+function renderReports() {
+  const counts = { pending: 0, live: 0, sold: 0, unsold: 0 };
+  playersCache.forEach(p => counts[p.status] = (counts[p.status] || 0) + 1);
+  document.getElementById('reportBreakdown').innerHTML = Object.entries(counts).map(([k, v]) =>
+    `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>${statusBadge(k)}</span><span class="mono">${v}</span></div>`
+  ).join('');
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboardStats() {
+  document.getElementById('statPlayers').textContent = playersCache.length;
+  document.getElementById('statSold').textContent = playersCache.filter(p => p.status === 'sold').length;
+  document.getElementById('statPending').textContent = playersCache.filter(p => p.status === 'pending').length;
+  document.getElementById('statUnsold').textContent = playersCache.filter(p => p.status === 'unsold').length;
+  document.getElementById('statTeams').textContent = teamsCache.length;
+  const spend = playersCache.filter(p => p.status === 'sold').reduce((a, p) => a + (p.final_price || 0), 0);
+  document.getElementById('statSpend').textContent = '₹' + spend.toLocaleString('en-IN');
+}
+
+/* ================= LATEST BID (resync current_bid label) ================= */
+function subscribeLatestBid() {
+  const q = query(collection(db, 'bids'), where('auctionId', '==', auctionId), orderBy('created_at', 'desc'), limit(1));
+  let firstEvent = true;
+  track(onSnapshot(q, snap => {
+    if (firstEvent) { firstEvent = false; return; } // avoid a stale "new bid" toast on initial subscribe
+    if (snap.empty) return;
+    const bid = snap.docs[0].data();
+    const team = teamsCache.find(t => t.id === bid.team_id);
+    pushNotification('New Bid', `${team?.name || 'A team'} bid ₹${bid.amount}`);
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+/* ================= SETTINGS ================= */
+let settingsCache = null;
+function subscribeSettings() {
+  track(onSnapshot(doc(db, 'settings', auctionId), snap => {
+    settingsCache = snap.data();
+    if (!settingsCache) return;
+    document.getElementById('authLeagueName').textContent = settingsCache.leagueName || 'PRO AUCTION';
+    document.getElementById('sidebarLeague').textContent = settingsCache.leagueName || 'PRO AUCTION';
+    document.getElementById('settingsLeagueName').value = settingsCache.leagueName || '';
+    document.getElementById('settingsWhatsapp').value = settingsCache.whatsappNumber || '';
+    highlightTimerOption(settingsCache.timerDuration || 15);
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+document.getElementById('saveBrandingBtn').addEventListener('click', async () => {
+  if (!guardEdit()) return;
+  await updateDoc(doc(db, 'settings', auctionId), { leagueName: document.getElementById('settingsLeagueName').value.trim(), updatedAt: serverTimestamp() });
+  addLog('settings_update', 'Branding updated');
+  toast('Saved.', 'success');
+});
+document.getElementById('saveWhatsappBtn').addEventListener('click', async () => {
+  if (!guardEdit()) return;
+  await updateDoc(doc(db, 'settings', auctionId), { whatsappNumber: document.getElementById('settingsWhatsapp').value.trim(), updatedAt: serverTimestamp() });
+  toast('Saved.', 'success');
+});
+
+function loadTimerOptions() {
+  const opts = [10, 15, 20, 30, 45, 60];
+  document.getElementById('timerOptions').innerHTML = opts.map(s => `<div class="timer-opt" data-secs="${s}">${s}s</div>`).join('');
+  document.querySelectorAll('.timer-opt').forEach(el => el.addEventListener('click', async () => {
+    if (!guardEdit()) return;
+    await updateDoc(doc(db, 'settings', auctionId), { timerDuration: Number(el.dataset.secs), updatedAt: serverTimestamp() });
+    toast('Timer duration updated.', 'success');
+  }));
+}
+function highlightTimerOption(secs) {
+  document.querySelectorAll('.timer-opt').forEach(el => el.classList.toggle('selected', Number(el.dataset.secs) === secs));
+}
+
+/* ================= SUBSCRIPTION EXPIRY BANNER ================= */
+function subscribeSubscription() {
+  const q = query(collection(db, 'subscriptions'), where('auctionId', '==', auctionId), where('status', '==', 'active'), limit(1));
+  track(onSnapshot(q, snap => {
+    const banner = document.getElementById('subExpiryBanner');
+    if (snap.empty) { banner.classList.remove('show'); return; }
+    const sub = snap.docs[0].data();
+    const end = sub.endDate?.toDate ? sub.endDate.toDate() : null;
+    if (!end) { banner.classList.remove('show'); return; }
+    const daysLeft = Math.ceil((end.getTime() - Date.now()) / 86400000);
+    if (daysLeft <= 7) {
+      banner.classList.add('show');
+      banner.classList.toggle('danger', daysLeft <= 0);
+      document.getElementById('subExpiryMsg').textContent = daysLeft <= 0
+        ? 'Your subscription has expired. Contact the platform admin to renew.'
+        : `Your subscription expires in ${daysLeft} day(s). Renew soon to avoid interruption.`;
+    } else {
+      banner.classList.remove('show');
+    }
+  }, err => {}));
+}
+
+/* ================= TEAM LEADERS (create via secondary Firebase app) ================= */
+function subscribeLeaders() {
+  const q = query(collection(db, 'users'), where('auctionId', '==', auctionId), where('role', '==', 'teamLeader'));
+  track(onSnapshot(q, snap => renderLeadersTable(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err => toast(friendlyError(err), 'error')));
+}
+
+function renderLeadersTable(leaders) {
+  const body = document.getElementById('leadersBody');
+  if (!leaders.length) { body.innerHTML = `<tr><td colspan="4" class="empty-state">No team leaders yet</td></tr>`; return; }
+  body.innerHTML = leaders.map(l => {
+    const team = teamsCache.find(t => t.id === l.teamId);
+    return `<tr>
+      <td>${escapeHtml(l.fullName || l.email)}</td>
+      <td>${escapeHtml(team?.name || '—')}</td>
+      <td>${statusBadge(l.status === 'approved' ? 'live' : l.status === 'suspended' ? 'unsold' : 'pending')}</td>
+      <td style="text-align:right">${!isReadOnly() ? `<button class="btn btn-outline btn-xs" data-toggle-leader="${l.id}|${l.status}">${l.status === 'suspended' ? 'Reactivate' : 'Suspend'}</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('[data-toggle-leader]').forEach(b => b.addEventListener('click', () => {
+    const [uid, status] = b.dataset.toggleLeader.split('|');
+    updateDoc(doc(db, 'users', uid), { status: status === 'suspended' ? 'approved' : 'suspended' });
+  }));
+}
+
+document.getElementById('addLeaderBtn').addEventListener('click', () => {
+  const options = teamsCache.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+  openModal(`
+    <h3>➕ New Team Leader</h3>
+    <div class="form-group"><label class="form-label">Team</label><select id="lTeam" class="form-input">${options || '<option value="">Create a team first</option>'}</select></div>
+    <div class="form-group"><label class="form-label">Leader Name</label><input id="lName" class="form-input"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Login Username</label><input id="lUsername" class="form-input" placeholder="e.g. royals"></div>
+      <div class="form-group"><label class="form-label">Password</label><input id="lPassword" class="form-input" placeholder="min 6 characters"></div>
+    </div>
+    <div class="field-error" id="lError"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="lCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="lSaveBtn">Create Leader</button>
+    </div>
+  `);
+  document.getElementById('lCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('lSaveBtn').addEventListener('click', createTeamLeader);
+});
+
+async function createTeamLeader() {
+  if (!guardEdit()) return;
+  const teamId = document.getElementById('lTeam').value;
+  const fullName = document.getElementById('lName').value.trim();
+  const username = document.getElementById('lUsername').value.trim().toLowerCase();
+  const password = document.getElementById('lPassword').value;
+  const errEl = document.getElementById('lError');
+  errEl.classList.remove('show');
+
+  if (!teamId || !fullName || !username || !password) {
+    errEl.textContent = 'Fill in every field.';
+    errEl.classList.add('show');
+    return;
+  }
+  showLoading();
+  try {
+    const email = `${username}.${auctionId}@leaders.proauction.app`;
+    // Created on the SECONDARY app instance so the owner's own session is never disturbed.
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+    await setDoc(doc(db, 'users', cred.user.uid), {
+      auctionId, uid: cred.user.uid, role: 'teamLeader', teamId, status: 'approved',
+      fullName, email, phone: null, eventName: null, approvedBy: currentUser.uid,
+      approvedAt: serverTimestamp(), createdAt: serverTimestamp()
+    });
+    await updateDoc(doc(db, 'teams', teamId), { leader_uid: cred.user.uid, leader_name: fullName });
+    await signOut(secondaryAuth);
+    toast('Team leader created.', 'success');
+    closeModal();
+  } catch (err) {
+    errEl.textContent = friendlyError(err);
+    errEl.classList.add('show');
+  } finally { hideLoading(); }
+}
+
+/* ================= NETWORK MONITOR / HEARTBEAT DASHBOARD ================= */
+let heartbeatInterval = null;
+function startHeartbeat() {
+  writeHeartbeat();
+  heartbeatInterval = setInterval(writeHeartbeat, 30000); // was 20000 — fewer writes, still well within staleness tolerance
+  document.addEventListener('visibilitychange', writeHeartbeat);
+  window.addEventListener('beforeunload', () => {
+    updateDoc(doc(db, 'network_status', currentUser.uid), { status: 'offline', lastSeen: serverTimestamp() }).catch(() => {});
+  });
+}
+function stopHeartbeat() { clearInterval(heartbeatInterval); document.removeEventListener('visibilitychange', writeHeartbeat); }
+
+function writeHeartbeat() {
+  if (!currentUser || !auctionId) return;
+  const status = document.visibilityState === 'visible' ? (navigator.onLine ? 'online' : 'offline') : 'reconnecting';
+  setDoc(doc(db, 'network_status', currentUser.uid), {
+    auctionId, uid: currentUser.uid, role: currentProfile.role, teamId: null,
+    status, lastSeen: serverTimestamp(), updatedAt: serverTimestamp()
+  }, { merge: true }).catch(() => {});
+}
+
+let networkCache = [];
+function subscribeNetworkStatus() {
+  const q = query(collection(db, 'network_status'), where('auctionId', '==', auctionId));
+  track(onSnapshot(q, snap => {
+    networkCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderNetworkMonitor();
+  }, err => toast(friendlyError(err), 'error')));
+}
+
+function renderNetworkMonitor() {
+  const now = Date.now();
+  const rows = networkCache.map(n => {
+    const lastSeenMs = n.lastSeen?.toMillis ? n.lastSeen.toMillis() : 0;
+    const staleness = (now - lastSeenMs) / 1000;
+    const effectiveStatus = staleness > 90 ? 'offline' : staleness > 30 ? 'reconnecting' : n.status;
+    return { ...n, effectiveStatus, lastSeenMs };
+  });
+
+  document.getElementById('netOnline').textContent = rows.filter(r => r.effectiveStatus === 'online').length;
+  document.getElementById('netReconnecting').textContent = rows.filter(r => r.effectiveStatus === 'reconnecting').length;
+  document.getElementById('netOffline').textContent = rows.filter(r => r.effectiveStatus === 'offline').length;
+
+  // Audio alert whenever a previously-online leader drops offline.
+  rows.forEach(r => {
+    const prev = prevNetworkStatus[r.id];
+    if (prev === 'online' && r.effectiveStatus === 'offline') {
+      playAlertSound(330);
+      pushNotification('Leader Disconnected', `${r.uid} appears to have gone offline`, false);
+    }
+    prevNetworkStatus[r.id] = r.effectiveStatus;
+  });
+
+  const body = document.getElementById('networkBody');
+  if (!rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-state">No heartbeat data yet</td></tr>`; return; }
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td><div class="presence-row"><span class="presence-dot ${r.effectiveStatus}"></span><span class="presence-name">${escapeHtml(r.uid.slice(0, 8))}…</span></div></td>
+      <td><span class="role-badge ${r.role === 'readonly' ? 'role-readonly' : ''}">${escapeHtml(r.role)}</span></td>
+      <td>${escapeHtml(r.effectiveStatus)}</td>
+      <td class="mono">${r.lastSeenMs ? new Date(r.lastSeenMs).toLocaleTimeString() : '—'}</td>
+    </tr>`).join('');
+}
+const prevNetworkStatus = {};
+
+/* ================= INIT ================= */
+setConnBadge(navigator.onLine ? 'online' : 'offline');
+</script>
+</body>
+</html>
