@@ -575,12 +575,14 @@ import {
 
 /* ================= FIREBASE INIT ================= */
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCigWqkoQC8Y7D86sMRNv59GB0SgZtGzsY",
+  authDomain: "auctionsoftware-a78fa.firebaseapp.com",
+  databaseURL: "https://auctionsoftware-a78fa-default-rtdb.firebaseio.com",
+  projectId: "auctionsoftware-a78fa",
+  storageBucket: "auctionsoftware-a78fa.firebasestorage.app",
+  messagingSenderId: "603868985508",
+  appId: "1:603868985508:web:c641642ccf1ada1afa0e31",
+  measurementId: "G-Q1NMW20GX7"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -598,8 +600,10 @@ const db = initializeFirestore(app, {
 const secondaryApp = initializeApp(firebaseConfig, "Secondary");
 const secondaryAuth = getAuth(secondaryApp);
 
-const CLOUDINARY_CLOUD_NAME = "YOUR_CLOUD_NAME";
-const CLOUDINARY_UPLOAD_PRESET = "auction";
+// CLOUDINARY CONFIG (images only — Firestore never stores binary files)
+// ════════════════════════════════════════════════════
+const CLOUDINARY_CLOUD_NAME = 'djxzgnvvn';
+const CLOUDINARY_UPLOAD_PRESET = 'auction';
 
 /* ================= XSS PROTECTION ================= */
 // Every piece of user-entered or Firestore-sourced text that is interpolated
