@@ -275,6 +275,11 @@ select.form-input option{background:var(--surface2)}
 .notif-time{font-size:10px;color:var(--muted);margin-top:4px}
 
 .banner-alert{display:none;align-items:center;gap:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:10px;padding:10px 16px;margin-bottom:14px;font-size:13px;color:var(--amber);font-weight:600}
+
+.share-link-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;flex-wrap:wrap}
+.share-link-label{font-size:13px;font-weight:700;color:var(--text)}
+.share-link-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.share-link-url{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:6px;word-break:break-all}
 .banner-alert.show{display:flex}
 .banner-alert.danger{background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.35);color:var(--red)}
 
@@ -395,6 +400,27 @@ select.form-input option{background:var(--surface2)}
         <div class="stat-card c-red"><div class="stat-label">Unsold</div><div class="stat-val red" id="statUnsold">0</div></div>
         <div class="stat-card c-cyan"><div class="stat-label">Teams</div><div class="stat-val" id="statTeams">0</div></div>
         <div class="stat-card c-accent"><div class="stat-label">Total Spend</div><div class="stat-val accent" id="statSpend">₹0</div></div>
+      </div>
+      <div class="table-wrap" style="margin-bottom:20px">
+        <div class="table-head"><span class="table-head-title">🔗 Share Links</span></div>
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+          <div class="share-link-row">
+            <div>
+              <div class="share-link-label">Team Leader Login</div>
+              <div class="share-link-sub">Same link for every team — each leader signs in with their own username &amp; password</div>
+              <div class="share-link-url" id="leaderLinkUrl">—</div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="copyLeaderLinkBtn">📋 Copy</button>
+          </div>
+          <div class="share-link-row">
+            <div>
+              <div class="share-link-label">Live Display</div>
+              <div class="share-link-sub">Public, no login — open on the projector / big screen</div>
+              <div class="share-link-url" id="liveLinkUrl">—</div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="copyLiveLinkBtn">📋 Copy</button>
+          </div>
+        </div>
       </div>
       <div class="table-wrap">
         <div class="table-head"><span class="table-head-title">Recent Activity</span><button class="btn-ghost" id="clearLogBtn">Clear</button></div>
@@ -898,6 +924,7 @@ function enterApp() {
   if (isReadOnly()) {
     document.querySelectorAll('.header-actions button, #addPlayerBtn, #addTeamBtn, #addLeaderBtn').forEach(b => b.style.display = 'none');
   }
+  renderShareLinks();
 
   // Only pages every session needs are subscribed eagerly. Team Leaders and
   // Network Monitor are LAZY-LOADED — their listeners don't attach until the
@@ -1432,6 +1459,34 @@ function renderDashboardStats() {
   const spend = playersCache.filter(p => p.status === 'sold').reduce((a, p) => a + (p.final_price || 0), 0);
   document.getElementById('statSpend').textContent = '₹' + spend.toLocaleString('en-IN');
 }
+
+/* ================= SHARE LINKS (Team Leader login + Live Display) ================= */
+function buildAppUrl(page) {
+  // Same origin as this page, same folder, just swap the filename — works
+  // whether deployed at a domain root or a sub-path.
+  return new URL(`${page}?auction=${encodeURIComponent(auctionId)}`, window.location.href).toString();
+}
+
+function renderShareLinks() {
+  const leaderUrl = buildAppUrl('leader.html');
+  const liveUrl = buildAppUrl('live.html');
+  document.getElementById('leaderLinkUrl').textContent = leaderUrl;
+  document.getElementById('liveLinkUrl').textContent = liveUrl;
+}
+
+async function copyToClipboard(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Link copied.', 'success');
+    const original = btn.textContent;
+    btn.textContent = '✅ Copied';
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  } catch (err) {
+    toast('Could not copy — select and copy the link manually.', 'error');
+  }
+}
+document.getElementById('copyLeaderLinkBtn').addEventListener('click', (e) => copyToClipboard(document.getElementById('leaderLinkUrl').textContent, e.currentTarget));
+document.getElementById('copyLiveLinkBtn').addEventListener('click', (e) => copyToClipboard(document.getElementById('liveLinkUrl').textContent, e.currentTarget));
 
 /* ================= LATEST BID (resync current_bid label) ================= */
 function subscribeLatestBid() {
